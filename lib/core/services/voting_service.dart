@@ -77,7 +77,6 @@ class VotingService {
     try {
       final user = _supabaseClient.auth.currentUser!;
       final userId = user.id;
-      final userEmail = user.email;
 
       // Check if user has already voted
       final alreadyVoted = await hasAuthenticatedUserVoted();
@@ -102,8 +101,6 @@ class VotingService {
       await _supabaseClient.from('athletic_vote').insert({
         'athletic_id': athleticId,
         'user_id': userId,
-        'user_email': userEmail,
-        'votante_id': 'auth-$userId', // For backward compatibility
       });
 
       // Store vote status locally for quick access

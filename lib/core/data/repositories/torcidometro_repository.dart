@@ -9,26 +9,8 @@ class TorcidometroRepository {
   Future<List<Atletica>> getRankingBySeries(String series) async {
     try {
       final response = await _supabaseClient.rpc(
-        'execute_raw_sql',
-        params: {
-          'query':
-              '''
-            SELECT 
-              COUNT(nickname) as pontos, 
-              a.nickname as nome,
-              a.logo_url as logo
-            FROM 
-              athletic_vote av
-            INNER JOIN 
-              athletics a ON av.athletic_id = a.id
-            WHERE 
-              series = '$series'
-            GROUP BY 
-              a.nickname, a.logo_url
-            ORDER BY 
-              pontos DESC
-          ''',
-        },
+        'get_vote_ranking',
+        params: {'p_series': series},
       );
 
       if (response != null && response is List) {

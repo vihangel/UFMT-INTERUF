@@ -320,13 +320,15 @@ class GamesRepository {
   Future<void> updateGameStat({
     required String gameId,
     required String statCode,
-    required int value,
+    required int valueA,
+    required int valueB,
   }) async {
     try {
       await _client.from('game_stats').upsert({
         'game_id': gameId,
         'stat_code': statCode,
-        'value': value,
+        'valuea': valueA,
+        'valueb': valueB,
       });
     } catch (e) {
       throw Exception('Erro ao atualizar estatística do jogo: $e');

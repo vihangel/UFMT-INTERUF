@@ -154,13 +154,9 @@ class GameDetailRepository {
   Future<List<AthleteStanding>> _getAthleteStandings(String gameId) async {
     try {
       // Get athletes who participated in this game with their athletics info and stats
-      final response = await _client
-          .from('athlete_game')
-          .select('''
-            athlete_id,
-            athletes!inner(id, full_name, athletic_id)
-          ''')
-          .eq('game_id', gameId);
+      final response = List<Map<String, dynamic>>.from(
+        await _client.rpc('get_game_athletes', params: {'p_game_id': gameId}),
+      );
 
       if (response.isEmpty) {
         return [];
@@ -193,11 +189,7 @@ class GameDetailRepository {
 
       // Get athletics info for the athletes
       final athleticIds = response
-          .map(
-            (item) =>
-                (item['athletes'] as Map<String, dynamic>)['athletic_id']
-                    as String,
-          )
+          .map((item) => item['athletic_id'] as String)
           .toSet()
           .toList();
 
@@ -215,9 +207,8 @@ class GameDetailRepository {
       final standings = <AthleteStanding>[];
 
       for (final item in response) {
-        final athleteData = item['athletes'] as Map<String, dynamic>;
-        final athleteId = athleteData['id'] as String;
-        final athleticId = athleteData['athletic_id'] as String;
+        final athleteId = item['athlete_id'] as String;
+        final athleticId = item['athletic_id'] as String;
         final athleticData = athleticsMap[athleticId] ?? {};
         final stats = athleteStatsMap[athleteId];
 
@@ -231,7 +222,7 @@ class GameDetailRepository {
                 standings.length +
                     1, // Use COL value or next position if not available
             athleteId: athleteId,
-            athleteName: athleteData['full_name'] as String,
+            athleteName: item['full_name'] as String,
             athleticId: athleticId,
             athleticName: athleticData['name'] as String? ?? '',
             athleticLogoUrl: athleticData['logo_url'] as String?,

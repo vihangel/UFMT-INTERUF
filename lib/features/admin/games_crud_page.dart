@@ -1964,21 +1964,39 @@ class _StatisticsTabState extends State<_StatisticsTab> {
     }
   }
 
-  Future<void> _updateGameStat(String statCode, int currentValue) async {
-    final controller = TextEditingController(text: currentValue.toString());
+  Future<void> _updateGameStat(
+    String statCode,
+    ({int a, int b}) current,
+  ) async {
+    final controllerA = TextEditingController(text: current.a.toString());
+    final controllerB = TextEditingController(text: current.b.toString());
 
-    final result = await showDialog<int>(
+    final result = await showDialog<({int a, int b})>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Atualizar ${_getStatName(statCode)}'),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            labelText: 'Valor',
-            suffix: Text(_getStatUnit(statCode)),
-          ),
-          keyboardType: TextInputType.number,
-          autofocus: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: controllerA,
+              decoration: InputDecoration(
+                labelText: 'Equipe A',
+                suffix: Text(_getStatUnit(statCode)),
+              ),
+              keyboardType: TextInputType.number,
+              autofocus: true,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controllerB,
+              decoration: InputDecoration(
+                labelText: 'Equipe B',
+                suffix: Text(_getStatUnit(statCode)),
+              ),
+              keyboardType: TextInputType.number,
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -1987,9 +2005,10 @@ class _StatisticsTabState extends State<_StatisticsTab> {
           ),
           ElevatedButton(
             onPressed: () {
-              final value = int.tryParse(controller.text);
-              if (value != null) {
-                Navigator.pop(context, value);
+              final a = int.tryParse(controllerA.text);
+              final b = int.tryParse(controllerB.text);
+              if (a != null && b != null) {
+                Navigator.pop(context, (a: a, b: b));
               }
             },
             child: const Text('Salvar'),
@@ -2003,7 +2022,8 @@ class _StatisticsTabState extends State<_StatisticsTab> {
         await _repository.updateGameStat(
           gameId: widget.gameId,
           statCode: statCode,
-          value: result,
+          valueA: result.a,
+          valueB: result.b,
         );
         await _loadData();
         if (mounted) {
@@ -2112,12 +2132,12 @@ class _StatisticsTabState extends State<_StatisticsTab> {
     return stat['unit'] as String? ?? '';
   }
 
-  int _getGameStatValue(String statCode) {
+  ({int a, int b}) _getGameStatValue(String statCode) {
     final stat = _gameStats.firstWhere(
       (s) => s['stat_code'] == statCode,
-      orElse: () => {'value': 0},
+      orElse: () => const {},
     );
-    return stat['value'] as int? ?? 0;
+    return (a: stat['valuea'] as int? ?? 0, b: stat['valueb'] as int? ?? 0);
   }
 
   int _getAthleteStatValue(String athleteId, String statCode) {
@@ -2181,7 +2201,7 @@ class _StatisticsTabState extends State<_StatisticsTab> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '$value $statUnit',
+                  '${value.a} x ${value.b} $statUnit',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,

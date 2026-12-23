@@ -6,13 +6,11 @@ class ProfileService {
 
   Future<void> chooseAthletic(String athleticId) async {
     final uid = _c.auth.currentUser!.id;
-    await _c
-        .from('profiles')
-        .update({
-          'selected_athletic_id': athleticId,
-          'accepted_terms_at': DateTime.now().toIso8601String(),
-        })
-        .eq('id', uid);
+    await _c.from('profiles').upsert({
+      'id': uid,
+      'selected_athletic_id': athleticId,
+      'accepted_terms_at': DateTime.now().toIso8601String(),
+    });
   }
 
   Future<Map<String, dynamic>?> getMyProfile() async {
