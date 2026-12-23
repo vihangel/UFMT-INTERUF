@@ -13,6 +13,7 @@ import 'package:interufmt/core/utils/safe_set_state.dart';
 import 'package:interufmt/core/widgets/tabela_classificacao.dart';
 import 'package:interufmt/features/admin/admin_panel_page.dart';
 import 'package:interufmt/features/torcidometro_page.dart';
+import 'package:interufmt/features/users/account/account_page.dart';
 import 'package:interufmt/features/users/athletics/athletics_page.dart';
 import 'package:interufmt/features/users/calendar/calendar_page.dart';
 import 'package:interufmt/features/users/home/widgets/sections_social_media_widget.dart';
@@ -154,6 +155,11 @@ class _HomeContentState extends State<_HomeContent> with SafeSetState {
               tooltip: 'Painel Administrativo',
               onPressed: () => context.pushNamed(AdminPanelPage.routename),
             ),
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined),
+            tooltip: 'Minha conta',
+            onPressed: () => context.pushNamed(AccountPage.routename),
+          ),
         ],
       ),
       body: RefreshIndicator(

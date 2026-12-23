@@ -685,7 +685,24 @@ as $$
   order by 7 desc, 2 desc, 3 desc, 4 desc, a.name;
 $$;
 
+-- Exclusão de conta pelo próprio usuário (exigência da Google Play). Não recebe
+-- parâmetro: só apaga quem está logado. Perfil, papel e voto saem em cascata.
+create function public.delete_my_account() returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'É preciso estar logado para excluir a conta.'
+      using errcode = '42501';
+  end if;
+  delete from auth.users where id = uid;
+end;
+$$;
+
 revoke execute on all functions in schema public from public, anon, authenticated;
+grant execute on function public.delete_my_account() to authenticated;
 grant execute on function
   public.bracket_phase(integer),
   public.get_calendar_games(text, date),
@@ -705,6 +722,7 @@ to anon, authenticated;
 -- Acesso administrativo do servidor (chave secreta), nunca usada no app.
 grant select, insert, update, delete on all tables in schema public to service_role;
 grant execute on all functions in schema public to service_role;
+revoke execute on function public.delete_my_account() from service_role;
 
 -- ---------------------------------------------------------------------------
 -- 5. Dado mínimo

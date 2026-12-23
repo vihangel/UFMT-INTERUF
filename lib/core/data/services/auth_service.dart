@@ -226,6 +226,17 @@ class AuthService {
   /// Sign out
   Future<void> signOut() => _c.auth.signOut();
 
+  /// Exclui a conta do usuário logado, com perfil e voto, e encerra a sessão.
+  Future<void> deleteAccount() async {
+    await _c.rpc('delete_my_account');
+    try {
+      await _c.auth.signOut();
+    } catch (e) {
+      // A conta já não existe: a sessão local sai antes da chamada ao servidor.
+      debugPrint('Sessão encerrada só no aparelho: $e');
+    }
+  }
+
   // Recuperação por link (recomendado p/ mobile)
   Future<void> sendPasswordResetEmail(String email, {String? redirectTo}) {
     // For web, use the current window location origin

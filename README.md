@@ -80,3 +80,8 @@ devem ser executados no novo.
 5. Cadastre atléticas, modalidades, locais e jogos pelo painel admin. As tabelas
    `brackets` (chaveamento) e `stat_definitions` (tipos de estatística) não têm
    tela no app: preencha pelo **Table Editor** do Supabase.
+
+A exclusão de conta (Minha conta > Excluir conta) usa a função
+`delete_my_account()`, que apaga a pessoa logada com perfil, papel e voto. A
+política de privacidade aberta pelo app fica em
+<https://www.vihangel.com.br/projetos/interufmt/politica-de-privacidade>.

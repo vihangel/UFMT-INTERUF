@@ -14,6 +14,7 @@ import 'package:interufmt/features/escolha_atletica_page.dart';
 import 'package:interufmt/features/landing/landing_page.dart';
 import 'package:interufmt/features/rating_page.dart';
 import 'package:interufmt/features/torcidometro_page.dart';
+import 'package:interufmt/features/users/account/account_page.dart';
 import 'package:interufmt/features/users/athletics/athletics_page.dart';
 import 'package:interufmt/features/users/calendar/calendar_page.dart';
 import 'package:interufmt/features/users/home/home_page.dart';
@@ -81,6 +82,11 @@ class AppRoutes {
           name: HomePage.routename,
           path: '/home',
           builder: (context, state) => const HomePage(),
+        ),
+        GoRoute(
+          name: AccountPage.routename,
+          path: '/conta',
+          builder: (context, state) => const AccountPage(),
         ),
         GoRoute(
           name: NewsPage.routename,

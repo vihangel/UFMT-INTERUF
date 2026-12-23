@@ -14,4 +14,20 @@ class LocalStorageService {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_chosenAthleticNameKey);
   }
+
+  /// Apaga o que ficou no aparelho sobre a conta: escolha de atlética e voto.
+  Future<void> clearAccountData() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in const [
+      _chosenAthleticNameKey,
+      _chosenAthleticSeriesKey,
+      'chosen_athletic_id',
+      'has_voted',
+      'voted_athletic_id',
+      'pending_vote_athletic_id',
+      'pending_vote_nickname',
+    ]) {
+      await prefs.remove(key);
+    }
+  }
 }
