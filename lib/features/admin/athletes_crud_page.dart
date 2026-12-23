@@ -43,12 +43,13 @@ class _AthletesCrudPageState extends State<AthletesCrudPage> {
       ]);
 
       setState(() {
-        _athletes = futures[0] as List<Map<String, dynamic>>;
-        _athletics = futures[1] as List<Map<String, dynamic>>;
-        _athletics.sort((a, b) =>
-            (a['nickname'] ?? a['name'])
-                .toString()
-                .compareTo((b['nickname'] ?? b['name']).toString()));
+        _athletes = futures[0];
+        _athletics = futures[1];
+        _athletics.sort(
+          (a, b) => (a['nickname'] ?? a['name']).toString().compareTo(
+            (b['nickname'] ?? b['name']).toString(),
+          ),
+        );
         _applyFilters();
         _isLoading = false;
       });
@@ -68,22 +69,23 @@ class _AthletesCrudPageState extends State<AthletesCrudPage> {
   void _applyFilters() {
     _filteredAthletes = _athletes.where((athlete) {
       // Apply search filter
-      final matchesSearch = _searchQuery.isEmpty ||
-          athlete['full_name']
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase()) ||
+      final matchesSearch =
+          _searchQuery.isEmpty ||
+          athlete['full_name'].toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          ) ||
           (athlete['rga'] != null &&
-              athlete['rga']
-                  .toLowerCase()
-                  .contains(_searchQuery.toLowerCase())) ||
+              athlete['rga'].toLowerCase().contains(
+                _searchQuery.toLowerCase(),
+              )) ||
           (athlete['course'] != null &&
-              athlete['course']
-                  .toLowerCase()
-                  .contains(_searchQuery.toLowerCase()));
+              athlete['course'].toLowerCase().contains(
+                _searchQuery.toLowerCase(),
+              ));
 
       // Apply athletic filter
-      final matchesAthletic = _filterAthletic == 'all' ||
-          athlete['athletic_id'] == _filterAthletic;
+      final matchesAthletic =
+          _filterAthletic == 'all' || athlete['athletic_id'] == _filterAthletic;
 
       return matchesSearch && matchesAthletic;
     }).toList();
@@ -106,10 +108,8 @@ class _AthletesCrudPageState extends State<AthletesCrudPage> {
   Future<void> _showCreateDialog() async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => _AthleteFormDialog(
-        repository: _repository,
-        athletics: _athletics,
-      ),
+      builder: (context) =>
+          _AthleteFormDialog(repository: _repository, athletics: _athletics),
     );
 
     if (result == true) {
@@ -206,8 +206,7 @@ class _AthletesCrudPageState extends State<AthletesCrudPage> {
 
   String _getAthleticName(String athleticId) {
     try {
-      final athletic =
-          _athletics.firstWhere((a) => a['id'] == athleticId);
+      final athletic = _athletics.firstWhere((a) => a['id'] == athleticId);
       return athletic['nickname'] ?? athletic['name'];
     } catch (e) {
       return 'Atlética não encontrada';
@@ -254,7 +253,7 @@ class _AthletesCrudPageState extends State<AthletesCrudPage> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _filterAthletic,
+                      initialValue: _filterAthletic,
                       decoration: const InputDecoration(
                         labelText: 'Filtrar por Atlética',
                         border: OutlineInputBorder(),
@@ -265,12 +264,14 @@ class _AthletesCrudPageState extends State<AthletesCrudPage> {
                           value: 'all',
                           child: Text('Todas as Atléticas'),
                         ),
-                        ..._athletics.map((athletic) => DropdownMenuItem(
-                              value: athletic['id'],
-                              child: Text(
-                                athletic['nickname'] ?? athletic['name'],
-                              ),
-                            )),
+                        ..._athletics.map(
+                          (athletic) => DropdownMenuItem(
+                            value: athletic['id'],
+                            child: Text(
+                              athletic['nickname'] ?? athletic['name'],
+                            ),
+                          ),
+                        ),
                       ],
                       onChanged: (value) {
                         if (value != null) {
@@ -290,158 +291,155 @@ class _AthletesCrudPageState extends State<AthletesCrudPage> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _filteredAthletes.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.person,
-                              size: 64,
-                              color: Colors.grey[400],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _searchQuery.isEmpty
-                                  ? 'Nenhum atleta encontrado'
-                                  : 'Nenhum atleta encontrado para "$_searchQuery"',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.grey[600],
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.person, size: 64, color: Colors.grey[400]),
+                        const SizedBox(height: 16),
+                        Text(
+                          _searchQuery.isEmpty
+                              ? 'Nenhum atleta encontrado'
+                              : 'Nenhum atleta encontrado para "$_searchQuery"',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _loadData,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _filteredAthletes.length,
+                      itemBuilder: (context, index) {
+                        final athlete = _filteredAthletes[index];
+                        final athleticName = _getAthleticName(
+                          athlete['athletic_id'],
+                        );
+
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: Colors.green[100],
+                              child: Icon(
+                                Icons.person,
+                                color: Colors.green[900],
                               ),
                             ),
-                          ],
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _loadData,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: _filteredAthletes.length,
-                          itemBuilder: (context, index) {
-                            final athlete = _filteredAthletes[index];
-                            final athleticName =
-                                _getAthleticName(athlete['athletic_id']);
-
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              child: ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: Colors.green[100],
-                                  child: Icon(
-                                    Icons.person,
-                                    color: Colors.green[900],
-                                  ),
-                                ),
-                                title: Text(
-                                  athlete['full_name'],
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                            title: Text(
+                              athlete['full_name'],
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.school,
-                                          size: 14,
+                                    Icon(
+                                      Icons.school,
+                                      size: 14,
+                                      color: Colors.grey[600],
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        athleticName,
+                                        style: TextStyle(
+                                          fontSize: 12,
                                           color: Colors.grey[600],
                                         ),
-                                        const SizedBox(width: 4),
-                                        Expanded(
-                                          child: Text(
-                                            athleticName,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.grey[600],
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (athlete['rga'] != null) ...[
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.badge,
+                                        size: 14,
+                                        color: Colors.grey[600],
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'RGA: ${athlete['rga']}',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey[600],
                                         ),
-                                      ],
-                                    ),
-                                    if (athlete['rga'] != null) ...[
-                                      const SizedBox(height: 2),
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.badge,
-                                            size: 14,
-                                            color: Colors.grey[600],
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'RGA: ${athlete['rga']}',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.grey[600],
-                                            ),
-                                          ),
-                                        ],
                                       ),
                                     ],
-                                    if (athlete['course'] != null) ...[
-                                      const SizedBox(height: 2),
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.book,
-                                            size: 14,
+                                  ),
+                                ],
+                                if (athlete['course'] != null) ...[
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.book,
+                                        size: 14,
+                                        color: Colors.grey[600],
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: Text(
+                                          athlete['course'],
+                                          style: TextStyle(
+                                            fontSize: 12,
                                             color: Colors.grey[600],
                                           ),
-                                          const SizedBox(width: 4),
-                                          Expanded(
-                                            child: Text(
-                                              athlete['course'],
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: Colors.grey[600],
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
                                     ],
-                                  ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (value) {
+                                if (value == 'edit') {
+                                  _showEditDialog(athlete);
+                                } else if (value == 'delete') {
+                                  _showDeleteDialog(athlete);
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                const PopupMenuItem(
+                                  value: 'edit',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.edit, color: Colors.blue),
+                                      SizedBox(width: 8),
+                                      Text('Editar'),
+                                    ],
+                                  ),
                                 ),
-                                trailing: PopupMenuButton<String>(
-                                  onSelected: (value) {
-                                    if (value == 'edit') {
-                                      _showEditDialog(athlete);
-                                    } else if (value == 'delete') {
-                                      _showDeleteDialog(athlete);
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    const PopupMenuItem(
-                                      value: 'edit',
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.edit, color: Colors.blue),
-                                          SizedBox(width: 8),
-                                          Text('Editar'),
-                                        ],
-                                      ),
-                                    ),
-                                    const PopupMenuItem(
-                                      value: 'delete',
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.delete, color: Colors.red),
-                                          SizedBox(width: 8),
-                                          Text('Excluir'),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                                const PopupMenuItem(
+                                  value: 'delete',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.delete, color: Colors.red),
+                                      SizedBox(width: 8),
+                                      Text('Excluir'),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
@@ -482,12 +480,13 @@ class _AthleteFormDialogState extends State<_AthleteFormDialog> {
   @override
   void initState() {
     super.initState();
-    _fullNameController =
-        TextEditingController(text: widget.athlete?['full_name']);
+    _fullNameController = TextEditingController(
+      text: widget.athlete?['full_name'],
+    );
     _rgaController = TextEditingController(text: widget.athlete?['rga']);
     _courseController = TextEditingController(text: widget.athlete?['course']);
     _selectedAthleticId = widget.athlete?['athletic_id'];
-    
+
     if (widget.athlete?['birthdate'] != null) {
       _birthdate = DateTime.parse(widget.athlete!['birthdate']);
     }
@@ -504,7 +503,8 @@ class _AthleteFormDialogState extends State<_AthleteFormDialog> {
   Future<void> _selectBirthdate() async {
     final date = await showDatePicker(
       context: context,
-      initialDate: _birthdate ?? DateTime.now().subtract(const Duration(days: 365 * 18)),
+      initialDate:
+          _birthdate ?? DateTime.now().subtract(const Duration(days: 365 * 18)),
       firstDate: DateTime(1950),
       lastDate: DateTime.now(),
     );
@@ -599,10 +599,7 @@ class _AthleteFormDialogState extends State<_AthleteFormDialog> {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    isEdit ? Icons.edit : Icons.add,
-                    color: Colors.white,
-                  ),
+                  Icon(isEdit ? Icons.edit : Icons.add, color: Colors.white),
                   const SizedBox(width: 8),
                   Text(
                     isEdit ? 'Editar Atleta' : 'Novo Atleta',
@@ -651,19 +648,21 @@ class _AthleteFormDialogState extends State<_AthleteFormDialog> {
 
                       // Athletic dropdown
                       DropdownButtonFormField<String>(
-                        value: _selectedAthleticId,
+                        initialValue: _selectedAthleticId,
                         decoration: const InputDecoration(
                           labelText: 'Atlética *',
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.school),
                         ),
                         items: widget.athletics
-                            .map((athletic) => DropdownMenuItem<String>(
-                                  value: athletic['id'],
-                                  child: Text(
-                                    athletic['nickname'] ?? athletic['name'],
-                                  ),
-                                ))
+                            .map(
+                              (athletic) => DropdownMenuItem<String>(
+                                value: athletic['id'],
+                                child: Text(
+                                  athletic['nickname'] ?? athletic['name'],
+                                ),
+                              ),
+                            )
                             .toList(),
                         onChanged: (value) {
                           setState(() => _selectedAthleticId = value);
@@ -735,9 +734,7 @@ class _AthleteFormDialogState extends State<_AthleteFormDialog> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: Colors.grey[300]!),
-                ),
+                border: Border(top: BorderSide(color: Colors.grey[300]!)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,

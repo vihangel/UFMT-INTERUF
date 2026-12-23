@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
 import 'package:interufmt/core/theme/app_colors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,7 +22,8 @@ class AthleteDetailPage extends StatefulWidget {
   AthleteDetailPageState createState() => AthleteDetailPageState();
 }
 
-class AthleteDetailPageState extends State<AthleteDetailPage> {
+class AthleteDetailPageState extends State<AthleteDetailPage>
+    with SafeSetState {
   late AthleteDetailRepository _repository;
   AthleteDetail? _athleteDetail;
   bool _isLoading = true;
@@ -51,7 +55,10 @@ class AthleteDetailPageState extends State<AthleteDetailPage> {
     } catch (error) {
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Erro ao carregar detalhes do atleta: $error';
+        _errorMessage = friendlyErrorMessage(
+          error,
+          action: 'carregar detalhes do atleta',
+        );
       });
     }
   }
@@ -63,41 +70,25 @@ class AthleteDetailPageState extends State<AthleteDetailPage> {
       appBar: AppBar(
         title: const Text('Estatísticas do atleta'),
         backgroundColor: AppColors.cardBackground,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-          ? _buildErrorState()
-          : _athleteDetail == null
-          ? const Center(child: Text('Atleta não encontrado'))
-          : _buildContent(),
+      body: SafeArea(
+        top: false,
+        child: _isLoading
+            ? const AppListSkeleton()
+            : _errorMessage != null
+            ? _buildErrorState()
+            : _athleteDetail == null
+            ? const AppEmptyState(
+                icon: Icons.search_off,
+                title: 'Atleta não encontrado',
+              )
+            : _buildContent(),
+      ),
     );
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _loadAthleteDetail,
-            child: const Text('Tentar novamente'),
-          ),
-        ],
-      ),
-    );
+    return AppErrorState(message: _errorMessage!, onRetry: _loadAthleteDetail);
   }
 
   Widget _buildContent() {

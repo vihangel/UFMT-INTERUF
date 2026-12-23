@@ -1,6 +1,9 @@
 // lib/features/users/modalities/modalities_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:interufmt/core/theme/app_colors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -18,7 +21,7 @@ class ModalitiesPage extends StatefulWidget {
 }
 
 class ModalitiesPageState extends State<ModalitiesPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, SafeSetState {
   late TabController _tabController;
   late ModalitiesRepository _repository;
 
@@ -65,7 +68,10 @@ class ModalitiesPageState extends State<ModalitiesPage>
     } catch (error) {
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Erro ao carregar modalidades: $error';
+        _errorMessage = friendlyErrorMessage(
+          error,
+          action: 'carregar modalidades',
+        );
       });
     }
   }
@@ -85,12 +91,6 @@ class ModalitiesPageState extends State<ModalitiesPage>
           'Modalidades',
           style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.cardBackground,
-        elevation: 0,
-        // leading: IconButton(
-        //   icon: const Icon(Icons.arrow_back, color: Colors.black),
-        //   onPressed: () => context.goNamed(HomePage.routename),
-        // ),
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
@@ -101,7 +101,7 @@ class ModalitiesPageState extends State<ModalitiesPage>
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppListSkeleton()
           : _errorMessage != null
           ? _buildErrorState()
           : _buildModalitiesContent(),
@@ -109,25 +109,7 @@ class ModalitiesPageState extends State<ModalitiesPage>
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _loadModalities,
-            child: const Text('Tentar novamente'),
-          ),
-        ],
-      ),
-    );
+    return AppErrorState(message: _errorMessage!, onRetry: _loadModalities);
   }
 
   Widget _buildModalitiesContent() {
@@ -188,16 +170,12 @@ class ModalitiesPageState extends State<ModalitiesPage>
             ),
             child: Column(
               children: [
-                Icon(
-                  Icons.sports,
-                  size: 32,
-                  color: Colors.grey.withValues(alpha: 0.5),
-                ),
+                Icon(Icons.sports, size: 32, color: AppColors.secondaryText),
                 const SizedBox(height: 8),
                 Text(
                   'Nenhuma\nmodalidade',
                   style: TextStyle(
-                    color: Colors.grey.withValues(alpha: 0.7),
+                    color: AppColors.secondaryText,
                     fontSize: 12,
                   ),
                   textAlign: TextAlign.center,

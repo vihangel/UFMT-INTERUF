@@ -7,8 +7,6 @@ import 'package:interufmt/core/widgets/app_buttons.dart';
 import 'package:interufmt/core/widgets/app_form_field.dart';
 import 'package:interufmt/features/escolha_atletica_page.dart';
 import 'package:interufmt/features/users/login/signup_viewmodel.dart';
-import 'package:interufmt/features/users/login/widgets/or_divider.dart';
-import 'package:interufmt/features/users/login/widgets/social_buttons.dart';
 import 'package:provider/provider.dart';
 
 class SignUpPage extends StatefulWidget {
@@ -173,13 +171,6 @@ class _SignUpPageState extends State<SignUpPage> {
                                       },
                                     ),
                                     const SizedBox(height: 20),
-                                    const OrDivider(),
-                                    const SizedBox(height: 16),
-                                    SocialButtons(
-                                      onGoogleSignIn: vm.onGoogleSignIn,
-                                      onAppleSignIn: vm.onAppleSignIn,
-                                    ),
-                                    const SizedBox(height: 24),
                                     Text(
                                       'Seja bem-vindo(a)!',
                                       style: AppStyles.body,

@@ -9,6 +9,32 @@ SUPABASE_URL=https://cipsznaudjkrpzzruhvp.supabase.co
 SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNpcHN6bmF1ZGprcnB6enJ1aHZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU5NjE4ODEsImV4cCI6MjA3MTUzNzg4MX0.4JyOWdbuI4Bf8Fk3DGt71bbWep0OqWhbrlblcIAhC7k
 ```
 
+## Publicar na Google Play
+
+1. Coloque a chave de envio em `android/app/upload-keystore.jks`.
+2. Crie `android/keystore.properties` (os dois arquivos ficam fora do git):
+
+   ```properties
+   storeFile=upload-keystore.jks
+   storePassword=...
+   keyAlias=upload
+   keyPassword=...
+   ```
+
+3. Aumente a versão em `pubspec.yaml`. O número depois do `+` precisa ser maior que o último enviado à Play.
+4. Gere o arquivo com `flutter build appbundle --release`. Ele sai em `build/app/outputs/bundle/release/app-release.aab`.
+
+Sem o `keystore.properties` o build funciona, mas é assinado com a chave de debug e a Play recusa o arquivo.
+
+O `targetSdk` fica em `android/app/build.gradle.kts`. A Google Play exige um novo valor todo ano, em geral até 31 de agosto.
+
+## Testes
+
+```bash
+flutter analyze
+flutter test
+```
+
 ## Tarefas a Realizar
 
 - **Configurar pacotes para abrir links externos**

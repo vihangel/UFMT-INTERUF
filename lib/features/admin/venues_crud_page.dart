@@ -23,7 +23,8 @@ class _VenuesCrudPageState extends State<VenuesCrudPage> {
   bool _isLoading = true;
   String? _errorMessage;
   String _searchQuery = '';
-  String _filterType = 'all'; // all, with_coordinates, without_coordinates
+  final String _filterType =
+      'all'; // all, with_coordinates, without_coordinates
 
   @override
   void initState() {
@@ -339,8 +340,8 @@ class _VenuesCrudPageState extends State<VenuesCrudPage> {
                     height: 48,
                     decoration: BoxDecoration(
                       color: hasCoordinates
-                          ? Colors.green.withOpacity(0.1)
-                          : Colors.orange.withOpacity(0.1),
+                          ? Colors.green.withValues(alpha: 0.1)
+                          : Colors.orange.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Icon(
@@ -436,7 +437,7 @@ class _VenuesCrudPageState extends State<VenuesCrudPage> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.1),
+                    color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(

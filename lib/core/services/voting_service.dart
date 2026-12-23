@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -29,7 +30,7 @@ class VotingService {
 
       return response != null;
     } catch (error) {
-      print('Error checking vote status: $error');
+      debugPrint('Error checking vote status: $error');
       return false;
     }
   }
@@ -49,7 +50,7 @@ class VotingService {
 
       return response?['athletic_id'] as String?;
     } catch (error) {
-      print('Error getting user vote: $error');
+      debugPrint('Error getting user vote: $error');
       return null;
     }
   }

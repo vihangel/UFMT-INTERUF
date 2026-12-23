@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:interufmt/core/theme/app_colors.dart';
 
 class NewsWidget extends StatelessWidget {
   final String? imageUrl;
@@ -16,21 +17,21 @@ class NewsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: InkWell(
+        onTap: onTap,
         child: Row(
           children: [
             if (imageUrl != null && imageUrl!.isNotEmpty)
               Image.asset(
                 'assets/images/${imageUrl!.replaceAll('/', '')}',
                 fit: BoxFit.cover,
-                height: 150,
-                width: 150,
+                height: 120,
+                width: 120,
                 errorBuilder: (context, error, stackTrace) => Container(
-                  height: 150,
-                  width: 150,
+                  height: 120,
+                  width: 120,
                   color: Colors.grey[300],
                   child: const Icon(
                     Icons.broken_image,
@@ -58,7 +59,10 @@ class NewsWidget extends StatelessWidget {
                     // Descrição da notícia
                     Text(
                       summary,
-                      style: const TextStyle(fontSize: 14, color: Colors.grey),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.secondaryText,
+                      ),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),

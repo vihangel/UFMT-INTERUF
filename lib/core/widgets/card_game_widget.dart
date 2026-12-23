@@ -111,13 +111,24 @@ class CardGame extends StatelessWidget {
                             ).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(
-                            statusDisplayText!,
-                            style: TextStyle(
-                              color: _getStatusColor(status),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _getStatusIcon(status),
+                                size: 14,
+                                color: _getStatusColor(status),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                statusDisplayText!,
+                                style: TextStyle(
+                                  color: _getStatusColor(status),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -172,24 +183,38 @@ class CardGame extends StatelessWidget {
         children: [
           Icon(Icons.help_outline, color: Colors.grey),
           SizedBox(width: 8),
-          Text(
-            'Informações dos participantes não disponíveis',
-            style: TextStyle(color: Colors.grey),
+          Expanded(
+            child: Text(
+              'Participantes ainda não definidos',
+              style: TextStyle(color: AppColors.secondaryText),
+            ),
           ),
         ],
       ),
     );
   }
 
+  IconData _getStatusIcon(String status) {
+    switch (status.toLowerCase()) {
+      case 'inprogress':
+      case 'in_progress':
+        return Icons.play_circle_outline;
+      case 'finished':
+        return Icons.check_circle_outline;
+      default:
+        return Icons.schedule;
+    }
+  }
+
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'scheduled':
-        return AppColors.error;
+        return AppColors.primary;
       case 'inprogress':
       case 'in_progress':
-        return AppColors.warning;
+        return const Color(0xFF8A5A00);
       case 'finished':
-        return AppColors.success;
+        return const Color(0xFF256B29);
       default:
         return Colors.grey;
     }
@@ -216,12 +241,14 @@ class _RowIconLabel extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          label,
-          style: TextStyle(
-            color: AppColors.primaryText,
-            fontSize: 14,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: AppColors.primaryText,
+              fontSize: 14,
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+            ),
           ),
         ),
       ],

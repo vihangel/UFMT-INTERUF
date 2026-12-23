@@ -144,10 +144,7 @@ class AuthService {
         email: email,
         password: password,
         emailRedirectTo: redirectUrl,
-        data: {
-          if (fullName != null) 'full_name': fullName,
-          if (avatarUrl != null) 'avatar_url': avatarUrl,
-        },
+        data: {'full_name': ?fullName, 'avatar_url': ?avatarUrl},
       );
     } on AuthException catch (error) {
       if (error.message.contains('already registered')) {

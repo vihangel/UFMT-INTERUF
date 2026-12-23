@@ -16,7 +16,7 @@ class RegisterButton extends StatelessWidget {
         Text('Não possui uma conta?', style: AppStyles.body),
         Expanded(
           child: AppButton(
-            onPressed: () => context.goNamed(SignUpPage.routename),
+            onPressed: () => context.pushNamed(SignUpPage.routename),
             label: 'Registre-se aqui',
             variant: AppButtonVariant.text,
           ),

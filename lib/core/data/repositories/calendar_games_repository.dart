@@ -102,7 +102,7 @@ class CalendarGamesRepository {
       }).toList();
     } catch (error) {
       // ignore: avoid_print
-      print(error);
+
       throw Exception('Failed to fetch calendar games: $error');
     }
   }

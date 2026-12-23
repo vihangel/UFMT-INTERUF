@@ -1,6 +1,9 @@
 // lib/features/users/games/games_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:interufmt/core/theme/app_colors.dart';
 import 'package:interufmt/core/theme/app_icons.dart';
@@ -24,7 +27,8 @@ class GamesPage extends StatefulWidget {
   GamesPageState createState() => GamesPageState();
 }
 
-class GamesPageState extends State<GamesPage> with TickerProviderStateMixin {
+class GamesPageState extends State<GamesPage>
+    with TickerProviderStateMixin, SafeSetState {
   late TabController _seriesTabController;
   late TabController _serieAPhasesController;
   late TabController _serieBPhasesController;
@@ -73,7 +77,7 @@ class GamesPageState extends State<GamesPage> with TickerProviderStateMixin {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Erro ao carregar jogos: $error';
+          _errorMessage = friendlyErrorMessage(error, action: 'carregar jogos');
         });
       }
     }
@@ -90,7 +94,7 @@ class GamesPageState extends State<GamesPage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(
           widget.modalityName,
@@ -101,10 +105,6 @@ class GamesPageState extends State<GamesPage> with TickerProviderStateMixin {
         ),
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
         bottom: TabBar(
           controller: _seriesTabController,
           tabs: const [
@@ -113,41 +113,26 @@ class GamesPageState extends State<GamesPage> with TickerProviderStateMixin {
           ],
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-          ? _buildErrorState()
-          : TabBarView(
-              physics: const NeverScrollableScrollPhysics(),
-              controller: _seriesTabController,
-              children: [
-                _buildSeriesContent('A', _serieAPhasesController),
-                _buildSeriesContent('B', _serieBPhasesController),
-              ],
-            ),
+      body: SafeArea(
+        top: false,
+        child: _isLoading
+            ? const AppListSkeleton()
+            : _errorMessage != null
+            ? _buildErrorState()
+            : TabBarView(
+                physics: const NeverScrollableScrollPhysics(),
+                controller: _seriesTabController,
+                children: [
+                  _buildSeriesContent('A', _serieAPhasesController),
+                  _buildSeriesContent('B', _serieBPhasesController),
+                ],
+              ),
+      ),
     );
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _loadAllGames,
-            child: const Text('Tentar novamente'),
-          ),
-        ],
-      ),
-    );
+    return AppErrorState(message: _errorMessage!, onRetry: _loadAllGames);
   }
 
   Widget _buildSeriesContent(String series, TabController phasesController) {
@@ -207,10 +192,7 @@ class GamesPageState extends State<GamesPage> with TickerProviderStateMixin {
             const SizedBox(height: 16),
             Text(
               'Nenhum jogo encontrado\npara $phase',
-              style: TextStyle(
-                color: Colors.grey.withValues(alpha: 0.7),
-                fontSize: 16,
-              ),
+              style: TextStyle(color: AppColors.secondaryText, fontSize: 16),
               textAlign: TextAlign.center,
             ),
           ],

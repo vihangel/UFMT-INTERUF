@@ -53,7 +53,7 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                               content: Text('Senha atualizada com sucesso!'),
                             ),
                           );
-                          context.goNamed('/');
+                          context.go('/');
                         },
                         onError: (message) {
                           ScaffoldMessenger.of(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
 import 'package:interufmt/core/data/models/news_model.dart';
 import 'package:interufmt/core/data/repositories/news_repository.dart';
 
@@ -24,8 +25,7 @@ class NewsViewModel extends ChangeNotifier {
     try {
       _news = await _newsRepository.getNews();
     } catch (e) {
-      _errorMessage =
-          'Falha ao carregar notícias. Por favor, tente novamente mais tarde.';
+      _errorMessage = friendlyErrorMessage(e, action: 'carregar as notícias');
     } finally {
       _isLoading = false;
       notifyListeners();

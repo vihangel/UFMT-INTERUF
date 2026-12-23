@@ -115,6 +115,8 @@ class AppRoutes {
         GoRoute(
           name: RatingPage.routename,
           path: '/classificacao',
+          // Sem os dados (ex.: página recarregada na web) volta para o início.
+          redirect: (context, state) => state.extra is Map ? null : '/home',
           builder: (context, state) {
             final Map<String, dynamic> extras =
                 state.extra as Map<String, dynamic>;

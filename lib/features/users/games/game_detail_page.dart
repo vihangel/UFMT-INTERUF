@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:interufmt/core/theme/app_colors.dart';
 import 'package:interufmt/core/theme/app_icons.dart';
@@ -25,7 +28,7 @@ class GameDetailPage extends StatefulWidget {
   GameDetailPageState createState() => GameDetailPageState();
 }
 
-class GameDetailPageState extends State<GameDetailPage> {
+class GameDetailPageState extends State<GameDetailPage> with SafeSetState {
   late GameDetailRepository _repository;
 
   GameDetail? _gameDetail;
@@ -64,7 +67,10 @@ class GameDetailPageState extends State<GameDetailPage> {
     } catch (error) {
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Erro ao carregar detalhes do jogo: $error';
+        _errorMessage = friendlyErrorMessage(
+          error,
+          action: 'carregar detalhes do jogo',
+        );
       });
     }
   }
@@ -91,41 +97,25 @@ class GameDetailPageState extends State<GameDetailPage> {
         ),
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-          ? _buildErrorState()
-          : _gameDetail == null
-          ? const Center(child: Text('Jogo não encontrado'))
-          : _buildGameContent(),
+      body: SafeArea(
+        top: false,
+        child: _isLoading
+            ? const AppListSkeleton()
+            : _errorMessage != null
+            ? _buildErrorState()
+            : _gameDetail == null
+            ? const AppEmptyState(
+                icon: Icons.search_off,
+                title: 'Jogo não encontrado',
+              )
+            : _buildGameContent(),
+      ),
     );
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _loadGameDetail,
-            child: const Text('Tentar novamente'),
-          ),
-        ],
-      ),
-    );
+    return AppErrorState(message: _errorMessage!, onRetry: _loadGameDetail);
   }
 
   Widget _buildGameContent() {
@@ -383,15 +373,12 @@ class GameDetailPageState extends State<GameDetailPage> {
             Icon(
               Icons.emoji_events_outlined,
               size: 48,
-              color: Colors.grey.withValues(alpha: 0.5),
+              color: AppColors.secondaryText,
             ),
             const SizedBox(height: 16),
             Text(
               'Classificação ainda não disponível',
-              style: TextStyle(
-                color: Colors.grey.withValues(alpha: 0.7),
-                fontSize: 16,
-              ),
+              style: TextStyle(color: AppColors.secondaryText, fontSize: 16),
               textAlign: TextAlign.center,
             ),
           ],

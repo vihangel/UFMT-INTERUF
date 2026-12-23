@@ -235,9 +235,7 @@ class GameDetailRepository {
             athleticId: athleticId,
             athleticName: athleticData['name'] as String? ?? '',
             athleticLogoUrl: athleticData['logo_url'] as String?,
-            stats: stats != null
-                ? stats.map((key, value) => MapEntry(key, value as dynamic))
-                : null,
+            stats: stats?.map((key, value) => MapEntry(key, value as dynamic)),
           ),
         );
       }

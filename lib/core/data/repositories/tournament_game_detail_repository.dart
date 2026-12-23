@@ -218,7 +218,6 @@ class TournamentGameDetailRepository {
 
       // Get the first athletic ID to determine which is team A
       if (athletes.isNotEmpty) {
-        
         for (final athlete in athletes) {
           if (athlete.athleticId == idTeamA) {
             groupedAthletes['teamA']!.add(athlete);

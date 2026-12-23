@@ -1,6 +1,9 @@
 // lib/features/users/athletics/athletics_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
 import 'package:go_router/go_router.dart';
 import 'package:interufmt/core/theme/app_colors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,7 +11,6 @@ import 'package:interufmt/features/torcidometro_page.dart';
 import '../../../core/data/athletics_item_model.dart';
 import '../../../core/data/repositories/athletics_repository.dart';
 import 'athletic_detail_page.dart';
-import '../../torcidometro_page.dart';
 
 class AthleticsPage extends StatefulWidget {
   static const String routename = 'athletics';
@@ -19,7 +21,7 @@ class AthleticsPage extends StatefulWidget {
 }
 
 class AthleticsPageState extends State<AthleticsPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, SafeSetState {
   late TabController _tabController;
   late AthleticsRepository _repository;
 
@@ -53,7 +55,10 @@ class AthleticsPageState extends State<AthleticsPage>
     } catch (error) {
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Erro ao carregar atléticas: $error';
+        _errorMessage = friendlyErrorMessage(
+          error,
+          action: 'carregar atléticas',
+        );
       });
     }
   }
@@ -78,19 +83,17 @@ class AthleticsPageState extends State<AthleticsPage>
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Página de Atléticas',
+          'Atléticas',
           style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.bar_chart,
-              color: Colors.black,
-            ), // Ícone de barras
+            tooltip: 'Torcidômetro',
+            icon: const Icon(Icons.bar_chart, color: Colors.black),
             onPressed: () {
-              context.goNamed(TorcidometroPage.routename);
+              context.pushNamed(TorcidometroPage.routename);
             },
           ),
           const SizedBox(width: 8),
@@ -105,7 +108,7 @@ class AthleticsPageState extends State<AthleticsPage>
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppListSkeleton()
           : _errorMessage != null
           ? _buildErrorState()
           : TabBarView(
@@ -119,40 +122,25 @@ class AthleticsPageState extends State<AthleticsPage>
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _loadAthletics,
-            child: const Text('Tentar novamente'),
-          ),
-        ],
-      ),
-    );
+    return AppErrorState(message: _errorMessage!, onRetry: _loadAthletics);
   }
 
   Widget _buildAthleticsList(List<AthleticsItem> athletics) {
     if (athletics.isEmpty) {
-      return const Center(
-        child: Text(
-          'Nenhuma atlética encontrada',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
-        ),
+      return const AppEmptyState(
+        icon: Icons.groups_outlined,
+        title: 'Nenhuma atlética nesta série',
+        message: 'As atléticas aparecem aqui assim que forem cadastradas.',
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: ListView(children: athletics.map(_buildAthleticCard).toList()),
+    return RefreshIndicator(
+      onRefresh: _loadAthletics,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: athletics.length,
+        itemBuilder: (context, index) => _buildAthleticCard(athletics[index]),
+      ),
     );
   }
 
@@ -228,7 +216,7 @@ class AthleticsPageState extends State<AthleticsPage>
                       child: const Icon(
                         Icons.sports,
                         size: 40,
-                        color: Colors.grey,
+                        color: AppColors.secondaryText,
                       ),
                     );
                   },

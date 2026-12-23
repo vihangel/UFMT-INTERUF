@@ -51,9 +51,7 @@ class Noticias extends StatelessWidget {
                         height: 200,
                         width: double.infinity,
                         color: Colors.grey[300],
-                        child: const Center(
-                          child: CircularProgressIndicator(),
-                        ),
+                        child: const Center(child: CircularProgressIndicator()),
                       );
                     },
                   )
