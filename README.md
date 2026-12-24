@@ -65,21 +65,23 @@ flutter test
 
 ## Banco de dados (Supabase)
 
-O banco inteiro está em `supabase/migrations/20261223120000_schema_inicial.sql`.
-Os arquivos em `supabase docs/` e `supabase_docs/` são do banco antigo e não
-devem ser executados no novo.
+O projeto em uso é o mesmo de 2025, que estava pausado e foi reativado. A
+migração `supabase/migrations/20261224120000_atualiza_banco_existente.sql`
+atualiza esse banco sem apagar dados: remove a função `execute_raw_sql`, fecha
+os votos e cria as consultas que o app usa. Ela não serve para um banco vazio.
+Os arquivos em `supabase docs/` e `supabase_docs/` são antigos e não devem ser
+executados.
 
-1. Crie um projeto novo no Supabase, abra o **SQL Editor**, cole o arquivo e
-   clique em **Run**.
-2. Em **Authentication**, mantenha a confirmação de e-mail ligada e adicione às
-   URLs de redirecionamento: `interufmt://auth-callback`, `interufmt://reset` e,
-   se usar a versão web, `https://<seu-dominio>/auth/callback`.
-3. Troque `SUPABASE_URL` e `SUPABASE_ANON_KEY` no `.env` pelos do projeto novo.
-4. Cadastre-se no app, confirme o e-mail e rode o comando do final do arquivo
-   SQL para virar administrador.
-5. Cadastre atléticas, modalidades, locais e jogos pelo painel admin. As tabelas
-   `brackets` (chaveamento) e `stat_definitions` (tipos de estatística) não têm
-   tela no app: preencha pelo **Table Editor** do Supabase.
+Em **Authentication > URL Configuration**, as URLs de redirecionamento precisam
+incluir `interufmt://auth-callback`, `interufmt://reset` e, se usar a versão
+web, `https://<seu-dominio>/auth/callback`. Para enviar e-mails aos alunos,
+configure um SMTP próprio em **Authentication > SMTP**.
+
+As tabelas `brackets` (chaveamento), `points` (pontos extras) e
+`stat_definitions` (tipos de estatística) não têm tela no app: use o
+**Table Editor** do Supabase.
+
+No plano gratuito, o Supabase pausa o projeto após uma semana com pouco uso.
 
 A exclusão de conta (Minha conta > Excluir conta) usa a função
 `delete_my_account()`, que apaga a pessoa logada com perfil, papel e voto. A
