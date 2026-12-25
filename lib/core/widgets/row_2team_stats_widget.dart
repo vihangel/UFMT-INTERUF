@@ -38,11 +38,11 @@ class Row2teamStatsWidget extends StatelessWidget {
                     height: 76,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
-                      return const Icon(Icons.shield, color: Colors.grey);
+                      return const _TeamPlaceholder();
                     },
                   ),
                 )
-              : const Icon(Icons.shield, color: Colors.grey),
+              : const _TeamPlaceholder(),
 
           Column(
             children: [
@@ -75,13 +75,26 @@ class Row2teamStatsWidget extends StatelessWidget {
                     height: 76,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
-                      return const Icon(Icons.shield, color: Colors.grey);
+                      return const _TeamPlaceholder();
                     },
                   ),
                 )
-              : const Icon(Icons.shield, color: Colors.grey),
+              : const _TeamPlaceholder(),
         ],
       ),
+    );
+  }
+}
+
+/// Ocupa o mesmo espaço do logo, para o placar continuar no centro.
+class _TeamPlaceholder extends StatelessWidget {
+  const _TeamPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.square(
+      dimension: 76,
+      child: Icon(Icons.shield, size: 48, color: Colors.grey),
     );
   }
 }
