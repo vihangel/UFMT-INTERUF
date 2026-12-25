@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:interufmt/core/data/models/venues_model.dart';
 import 'package:interufmt/core/data/repositories/venues_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:interufmt/core/utils/open_link.dart';
 
 class VenuesCrudPage extends StatefulWidget {
   static const String routename = 'venues-crud';
@@ -153,22 +153,11 @@ class _VenuesCrudPageState extends State<VenuesCrudPage> {
     }
   }
 
-  Future<void> _openMap(Venue venue) async {
-    if (venue.lat != null && venue.lng != null) {
-      final url =
-          'https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}';
-      final Uri uri = Uri.parse(url);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Não foi possível abrir o mapa')),
-          );
-        }
-      }
-    }
-  }
+  Future<void> _openMap(Venue venue) => openLink(
+    context,
+    'https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}',
+    failureMessage: 'Não foi possível abrir o mapa.',
+  );
 
   @override
   Widget build(BuildContext context) {

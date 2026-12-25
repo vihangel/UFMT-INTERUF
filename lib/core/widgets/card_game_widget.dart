@@ -26,7 +26,6 @@ class CardGame extends StatelessWidget {
   final int? displayScoreA;
   final int? displayScoreB;
   final List<String>? multiTeamLogos;
-  final VoidCallback? onTap;
   final String? extraTextScore;
   const CardGame({
     super.key,
@@ -48,123 +47,117 @@ class CardGame extends StatelessWidget {
     this.displayScoreA,
     this.displayScoreB,
     this.multiTeamLogos,
-    this.onTap,
     this.extraTextScore,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            left: BorderSide(color: _getStatusColor(status), width: 6),
-          ),
-          borderRadius: BorderRadius.circular(6),
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: _getStatusColor(status), width: 6),
         ),
+        borderRadius: BorderRadius.circular(6),
+      ),
 
-        child: Card(
-          color: AppColors.white,
-          margin: EdgeInsets.zero,
-          child: InkWell(
-            onTap: () {
-              if (isTwoTeamGame) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        TournamentGameDetailPage(gameId: gameId),
+      child: Card(
+        color: AppColors.white,
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          onTap: () {
+            if (isTwoTeamGame) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      TournamentGameDetailPage(gameId: gameId),
+                ),
+              );
+            } else if (isMultiTeamGame) {
+              final modalityName = modalityPhase.split(' - ').first;
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => GameDetailPage(
+                    modalityId: modalityId,
+                    modalityName: modalityName,
+                    series: series,
                   ),
-                );
-              } else if (isMultiTeamGame) {
-                final modalityName = modalityPhase.split(' - ').first;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => GameDetailPage(
-                      modalityId: modalityId,
-                      modalityName: modalityName,
-                      series: series,
-                    ),
-                  ),
-                );
-              }
-            },
-            borderRadius: BorderRadius.circular(6),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (statusDisplayText != null)
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _getStatusColor(
-                              status,
-                            ).withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _getStatusIcon(status),
-                                size: 14,
-                                color: _getStatusColor(status),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                statusDisplayText!,
-                                style: TextStyle(
-                                  color: _getStatusColor(status),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
+                ),
+              );
+            }
+          },
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (statusDisplayText != null)
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
                         ),
-                      ],
-                    ),
-                  const SizedBox(height: 6),
-                  _RowIconLabel(
-                    AppIcons.icClock,
-                    startTimeDateFormatted,
-                    isBold: true,
+                        decoration: BoxDecoration(
+                          color: _getStatusColor(status).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _getStatusIcon(status),
+                              size: 14,
+                              color: _getStatusColor(status),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              statusDisplayText!,
+                              style: TextStyle(
+                                color: _getStatusColor(status),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
+                const SizedBox(height: 6),
+                _RowIconLabel(
+                  AppIcons.icClock,
+                  startTimeDateFormatted,
+                  isBold: true,
+                ),
+                const SizedBox(height: 6),
+
+                _RowIconLabel(gameIcon, modalityPhase),
+
+                if (venueName != null) ...[
                   const SizedBox(height: 6),
-
-                  _RowIconLabel(gameIcon, modalityPhase),
-
-                  if (venueName != null) ...[
-                    const SizedBox(height: 6),
-                    _RowIconLabel(AppIcons.icLocation, venueName!),
-                  ],
-                  const SizedBox(height: 6),
-
-                  if (isTwoTeamGame)
-                    Row2teamStatsWidget(
-                      teamALogo: teamALogo,
-                      teamBLogo: teamBLogo,
-                      scoreA: scoreA,
-                      scoreB: scoreB,
-                      displayScoreA: displayScoreA,
-                      displayScoreB: displayScoreB,
-                      extraTextScore: extraTextScore,
-                    )
-                  else if (isMultiTeamGame)
-                    RowMultiTeamsLogosWidget(logos: multiTeamLogos!)
-                  else
-                    _buildUnknownGameContent(),
+                  _RowIconLabel(AppIcons.icLocation, venueName!),
                 ],
-              ),
+                const SizedBox(height: 6),
+
+                if (isTwoTeamGame)
+                  Row2teamStatsWidget(
+                    teamALogo: teamALogo,
+                    teamBLogo: teamBLogo,
+                    scoreA: scoreA,
+                    scoreB: scoreB,
+                    displayScoreA: displayScoreA,
+                    displayScoreB: displayScoreB,
+                    extraTextScore: extraTextScore,
+                  )
+                else if (isMultiTeamGame)
+                  RowMultiTeamsLogosWidget(logos: multiTeamLogos!)
+                else
+                  _buildUnknownGameContent(),
+              ],
             ),
           ),
         ),

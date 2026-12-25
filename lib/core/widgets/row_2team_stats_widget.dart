@@ -47,7 +47,7 @@ class Row2teamStatsWidget extends StatelessWidget {
           Column(
             children: [
               Text(
-                '$displayScoreA X $displayScoreB',
+                '${displayScoreA ?? scoreA ?? 0} X ${displayScoreB ?? scoreB ?? 0}',
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,

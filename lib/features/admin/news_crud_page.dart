@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:interufmt/core/data/models/news_model.dart';
 import 'package:interufmt/core/data/repositories/news_repository.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:interufmt/core/utils/open_link.dart';
 
 class NewsCrudPage extends StatefulWidget {
   static const String routename = 'news-crud';
@@ -183,22 +183,6 @@ class _NewsCrudPageState extends State<NewsCrudPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Erro ao excluir notícia: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _openUrl(String url) async {
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Não foi possível abrir o link'),
             backgroundColor: Colors.red,
           ),
         );
@@ -410,8 +394,10 @@ class _NewsCrudPageState extends State<NewsCrudPage> {
                                             news.sourceUrl!.isNotEmpty) ...[
                                           const SizedBox(width: 16),
                                           InkWell(
-                                            onTap: () =>
-                                                _openUrl(news.sourceUrl!),
+                                            onTap: () => openLink(
+                                              context,
+                                              news.sourceUrl!,
+                                            ),
                                             child: Row(
                                               children: [
                                                 Icon(

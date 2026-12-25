@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:interufmt/core/utils/open_link.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
@@ -8,13 +8,6 @@ import '../../core/theme/app_styles.dart';
 class LandingPage extends StatelessWidget {
   static const String routename = '/baixar-app';
   const LandingPage({super.key});
-
-  Future<void> _launchURL(String url) async {
-    final Uri uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      throw 'Não foi possível abrir o link $url';
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +84,8 @@ class LandingPage extends StatelessWidget {
                     const SizedBox(height: 40),
                     ElevatedButton.icon(
                       onPressed: () {
-                        _launchURL(
+                        openLink(
+                          context,
                           'https://apps.apple.com/us/app/interufmt/id6753128727',
                         );
                       },
@@ -118,7 +112,8 @@ class LandingPage extends StatelessWidget {
                     const SizedBox(height: 20),
                     ElevatedButton.icon(
                       onPressed: () {
-                        _launchURL(
+                        openLink(
+                          context,
                           'https://drive.google.com/drive/folders/1arzWSy4OghkuR0Bl1EmHUQancFyMnbcC?usp=sharing',
                         );
                       },

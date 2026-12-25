@@ -18,7 +18,6 @@ import '../../../core/data/models/modality_with_status_model.dart';
 import '../../../core/data/repositories/athletic_detail_repository.dart';
 import '../games/game_detail_page.dart';
 import '../games/games_page.dart';
-import '../games/tournament_game_detail_page.dart';
 
 import 'package:interufmt/features/torcidometro_page.dart';
 
@@ -43,6 +42,7 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
   List<AthleticGame> _currentGames = [];
 
   bool _isLoading = true;
+  bool _loadingGames = false;
   String? _errorMessage;
 
   @override
@@ -100,7 +100,11 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
   }
 
   Future<void> _loadGamesForDate(DateTime date) async {
-    if (!mounted) return;
+    // Os jogos da data anterior não podem aparecer sob a data nova.
+    setState(() {
+      _currentGames = [];
+      _loadingGames = true;
+    });
     try {
       final dateString = date.toIso8601String().split('T')[0];
       final games = await _repository.getAthleticGames(
@@ -108,17 +112,18 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
         dateString,
       );
 
-      if (mounted) {
-        setState(() {
-          _currentGames = games;
-        });
-      }
+      // A pessoa pode ter escolhido outra data enquanto esta carregava.
+      if (date != _selectedDate) return;
+      setState(() {
+        _currentGames = games;
+        _loadingGames = false;
+      });
     } catch (error) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = friendlyErrorMessage(error, action: 'carregar jogos');
-        });
-      }
+      if (date != _selectedDate) return;
+      setState(() {
+        _loadingGames = false;
+        _errorMessage = friendlyErrorMessage(error, action: 'carregar jogos');
+      });
     }
   }
 
@@ -320,8 +325,9 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
   }
 
   Widget _buildGamesForDate() {
-    final games = _currentGames;
+    if (_loadingGames) return const AppListSkeleton(itemHeight: 220);
 
+    final games = _currentGames;
     if (games.isEmpty) {
       return const AppEmptyState(
         icon: Icons.event_busy_outlined,
@@ -350,39 +356,9 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
           teamBLogo: games[index].teamBLogo,
           scoreA: games[index].scoreA,
           scoreB: games[index].scoreB,
-          displayScoreA: games[index].scoreA,
-          displayScoreB: games[index].scoreB,
+          displayScoreA: games[index].displayScoreA,
+          displayScoreB: games[index].displayScoreB,
           extraTextScore: games[index].statusDisplayText,
-          onTap: () {
-            if (games[index].isTwoTeamGame) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      TournamentGameDetailPage(gameId: games[index].gameId),
-                ),
-              );
-            } else if (games[index].isMultiTeamGame) {
-              final modalityName = games[index].modalityPhase
-                  .split(' - ')
-                  .first;
-
-              final modality = _modalities.firstWhere(
-                (m) => games[index].modalityPhase.contains(m.name),
-                orElse: () => _modalities.first,
-              );
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => GameDetailPage(
-                    modalityId: modality.id,
-                    modalityName: modalityName,
-                    series: modality.series,
-                  ),
-                ),
-              );
-            }
-          },
         ),
       ),
     );

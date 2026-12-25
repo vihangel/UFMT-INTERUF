@@ -22,7 +22,8 @@ class NewsService {
     final response = await client
         .from(AppSupabaseTables.news)
         .select()
-        .lt('published_at', DateTime.now());
+        .lt('published_at', DateTime.now())
+        .order('published_at', ascending: false);
     final newsList = response as List;
     return newsList.map((item) => News.fromJson(item)).toList();
   }
