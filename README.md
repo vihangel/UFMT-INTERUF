@@ -66,9 +66,9 @@ flutter test
 ## Banco de dados (Supabase)
 
 O projeto em uso é o mesmo de 2025, que estava pausado e foi reativado. A
-migração `supabase/migrations/20261224120000_atualiza_banco_existente.sql`
-atualiza esse banco sem apagar dados: remove a função `execute_raw_sql`, fecha
-os votos e cria as consultas que o app usa. Ela não serve para um banco vazio.
+migração `supabase/migrations/20261225000613_atualiza_banco_existente.sql`
+já foi aplicada e atualizou esse banco sem apagar dados: removeu a função `execute_raw_sql`, fechou
+os votos e criou as consultas que o app usa. Ela não serve para um banco vazio.
 Os arquivos em `supabase docs/` e `supabase_docs/` são antigos e não devem ser
 executados.
 
