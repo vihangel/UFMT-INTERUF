@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:interufmt/core/theme/app_colors.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
 import 'package:interufmt/core/widgets/card_game_widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -14,7 +17,7 @@ class CalendarPage extends StatefulWidget {
 }
 
 class CalendarPageState extends State<CalendarPage>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, SafeSetState {
   late TabController _seriesTabController;
   late CalendarGamesRepository _repository;
 
@@ -28,6 +31,9 @@ class CalendarPageState extends State<CalendarPage>
   final Map<String, List<CalendarGame>> _currentGames = {'A': [], 'B': []};
 
   bool _isLoading = true;
+
+  // Séries cujos jogos ainda estão sendo buscados.
+  final Set<String> _loadingGames = {};
   String? _errorMessage;
 
   @override
@@ -64,6 +70,8 @@ class CalendarPageState extends State<CalendarPage>
           }
 
           _isLoading = false;
+          if (datesA.isNotEmpty) _loadingGames.add('A');
+          if (datesB.isNotEmpty) _loadingGames.add('B');
         });
 
         // Load games for initial dates
@@ -78,7 +86,10 @@ class CalendarPageState extends State<CalendarPage>
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Erro ao carregar datas disponíveis: $error';
+          _errorMessage = friendlyErrorMessage(
+            error,
+            action: 'carregar datas disponíveis',
+          );
         });
       }
     }
@@ -86,6 +97,7 @@ class CalendarPageState extends State<CalendarPage>
 
   Future<void> _loadGamesForDate(String series, DateTime date) async {
     if (!mounted) return;
+    setState(() => _loadingGames.add(series));
     try {
       final games = await _repository.getGamesBySeriesAndDate(
         series: series,
@@ -100,9 +112,11 @@ class CalendarPageState extends State<CalendarPage>
     } catch (error) {
       if (mounted) {
         setState(() {
-          _errorMessage = 'Erro ao carregar jogos: $error';
+          _errorMessage = friendlyErrorMessage(error, action: 'carregar jogos');
         });
       }
+    } finally {
+      setState(() => _loadingGames.remove(series));
     }
   }
 
@@ -115,7 +129,7 @@ class CalendarPageState extends State<CalendarPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
           'Calendário',
@@ -132,7 +146,7 @@ class CalendarPageState extends State<CalendarPage>
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppListSkeleton()
           : _errorMessage != null
           ? _buildErrorState()
           : TabBarView(
@@ -144,25 +158,7 @@ class CalendarPageState extends State<CalendarPage>
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _loadAvailableDates,
-            child: const Text('Tentar novamente'),
-          ),
-        ],
-      ),
-    );
+    return AppErrorState(message: _errorMessage!, onRetry: _loadAvailableDates);
   }
 
   String _formatDateForDropdown(DateTime date) {
@@ -175,11 +171,10 @@ class CalendarPageState extends State<CalendarPage>
     final games = _currentGames[series]!;
 
     if (availableDates.isEmpty) {
-      return const Center(
-        child: Text(
-          'Nenhuma data disponível para esta série',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
-        ),
+      return const AppEmptyState(
+        icon: Icons.event_busy_outlined,
+        title: 'Nenhum jogo marcado ainda',
+        message: 'O calendário desta série aparece aqui quando for divulgado.',
       );
     }
 
@@ -188,14 +183,14 @@ class CalendarPageState extends State<CalendarPage>
         // Date Dropdown Filter
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          color: Colors.grey.withValues(alpha: 0.1),
+          color: AppColors.white,
           child: Row(
             children: [
               const Icon(Icons.calendar_today, size: 20, color: Colors.grey),
               const SizedBox(width: 12),
               Expanded(
                 child: DropdownButtonFormField<DateTime>(
-                  value: selectedDate,
+                  initialValue: selectedDate,
                   decoration: const InputDecoration(
                     labelText: 'Selecione a data',
                     border: OutlineInputBorder(),
@@ -228,37 +223,21 @@ class CalendarPageState extends State<CalendarPage>
           ),
         ),
         // Games List
-        Expanded(child: _buildGamesList(games)),
+        Expanded(
+          child: _loadingGames.contains(series) && games.isEmpty
+              ? const AppListSkeleton(itemHeight: 220)
+              : _buildGamesList(games),
+        ),
       ],
     );
   }
 
   Widget _buildGamesList(List<CalendarGame> games) {
     if (games.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SvgPicture.asset(
-              'assets/icons/ic_calendar.svg',
-              width: 64,
-              height: 64,
-              colorFilter: ColorFilter.mode(
-                Colors.grey.withValues(alpha: 0.5),
-                BlendMode.srcIn,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Nenhum jogo agendado\npara esta data',
-              style: TextStyle(
-                color: Colors.grey.withValues(alpha: 0.7),
-                fontSize: 16,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+      return const AppEmptyState(
+        icon: Icons.event_busy_outlined,
+        title: 'Nenhum jogo nesta data',
+        message: 'Escolha outra data para ver os jogos.',
       );
     }
 

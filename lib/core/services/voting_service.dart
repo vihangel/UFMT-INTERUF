@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -29,7 +30,7 @@ class VotingService {
 
       return response != null;
     } catch (error) {
-      print('Error checking vote status: $error');
+      debugPrint('Error checking vote status: $error');
       return false;
     }
   }
@@ -49,7 +50,7 @@ class VotingService {
 
       return response?['athletic_id'] as String?;
     } catch (error) {
-      print('Error getting user vote: $error');
+      debugPrint('Error getting user vote: $error');
       return null;
     }
   }
@@ -76,7 +77,6 @@ class VotingService {
     try {
       final user = _supabaseClient.auth.currentUser!;
       final userId = user.id;
-      final userEmail = user.email;
 
       // Check if user has already voted
       final alreadyVoted = await hasAuthenticatedUserVoted();
@@ -101,8 +101,6 @@ class VotingService {
       await _supabaseClient.from('athletic_vote').insert({
         'athletic_id': athleticId,
         'user_id': userId,
-        'user_email': userEmail,
-        'votante_id': 'auth-$userId', // For backward compatibility
       });
 
       // Store vote status locally for quick access

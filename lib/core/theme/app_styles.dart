@@ -3,24 +3,24 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 class AppStyles {
-  static const String _fontFamily = 'HostGrotesk';
+  static const String fontFamily = 'HostGrotesk';
 
   static TextTheme get textTheme => const TextTheme(
-    displayLarge: TextStyle(fontFamily: _fontFamily),
-    displayMedium: TextStyle(fontFamily: _fontFamily),
-    displaySmall: TextStyle(fontFamily: _fontFamily),
-    headlineLarge: TextStyle(fontFamily: _fontFamily),
-    headlineMedium: TextStyle(fontFamily: _fontFamily),
-    headlineSmall: TextStyle(fontFamily: _fontFamily),
-    titleLarge: TextStyle(fontFamily: _fontFamily),
-    titleMedium: TextStyle(fontFamily: _fontFamily),
-    titleSmall: TextStyle(fontFamily: _fontFamily),
-    bodyLarge: TextStyle(fontFamily: _fontFamily),
-    bodyMedium: TextStyle(fontFamily: _fontFamily),
-    bodySmall: TextStyle(fontFamily: _fontFamily),
-    labelLarge: TextStyle(fontFamily: _fontFamily),
-    labelMedium: TextStyle(fontFamily: _fontFamily),
-    labelSmall: TextStyle(fontFamily: _fontFamily),
+    displayLarge: TextStyle(fontFamily: fontFamily),
+    displayMedium: TextStyle(fontFamily: fontFamily),
+    displaySmall: TextStyle(fontFamily: fontFamily),
+    headlineLarge: TextStyle(fontFamily: fontFamily),
+    headlineMedium: TextStyle(fontFamily: fontFamily),
+    headlineSmall: TextStyle(fontFamily: fontFamily),
+    titleLarge: TextStyle(fontFamily: fontFamily),
+    titleMedium: TextStyle(fontFamily: fontFamily),
+    titleSmall: TextStyle(fontFamily: fontFamily),
+    bodyLarge: TextStyle(fontFamily: fontFamily),
+    bodyMedium: TextStyle(fontFamily: fontFamily),
+    bodySmall: TextStyle(fontFamily: fontFamily),
+    labelLarge: TextStyle(fontFamily: fontFamily),
+    labelMedium: TextStyle(fontFamily: fontFamily),
+    labelSmall: TextStyle(fontFamily: fontFamily),
   );
 
   static TextStyle get title => textTheme.headlineLarge!.copyWith(

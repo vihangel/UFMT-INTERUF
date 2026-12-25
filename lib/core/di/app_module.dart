@@ -18,7 +18,7 @@ class AppModule {
   static Future<List<SingleChildWidget>> init() async {
     await Supabase.initialize(
       url: Environment.supabaseUrl,
-      anonKey: Environment.supabaseAnonKey,
+      publishableKey: Environment.supabaseAnonKey,
     );
     final client = Supabase.instance.client;
 

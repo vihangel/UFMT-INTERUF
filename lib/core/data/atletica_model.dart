@@ -11,7 +11,7 @@ class Atletica {
 
   const Atletica({
     required this.posicao,
-    required this.nome, 
+    required this.nome,
     required this.ouro,
     required this.prata,
     required this.bronze,

@@ -144,10 +144,7 @@ class AuthService {
         email: email,
         password: password,
         emailRedirectTo: redirectUrl,
-        data: {
-          if (fullName != null) 'full_name': fullName,
-          if (avatarUrl != null) 'avatar_url': avatarUrl,
-        },
+        data: {'full_name': ?fullName, 'avatar_url': ?avatarUrl},
       );
     } on AuthException catch (error) {
       if (error.message.contains('already registered')) {
@@ -228,6 +225,17 @@ class AuthService {
 
   /// Sign out
   Future<void> signOut() => _c.auth.signOut();
+
+  /// Exclui a conta do usuário logado, com perfil e voto, e encerra a sessão.
+  Future<void> deleteAccount() async {
+    await _c.rpc('delete_my_account');
+    try {
+      await _c.auth.signOut();
+    } catch (e) {
+      // A conta já não existe: a sessão local sai antes da chamada ao servidor.
+      debugPrint('Sessão encerrada só no aparelho: $e');
+    }
+  }
 
   // Recuperação por link (recomendado p/ mobile)
   Future<void> sendPasswordResetEmail(String email, {String? redirectTo}) {

@@ -41,7 +41,7 @@ class LandingPage extends StatelessWidget {
               width: 300,
               height: 300,
               decoration: BoxDecoration(
-                color: AppColors.darkBlue.withOpacity(0.2),
+                color: AppColors.darkBlue.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
             ),
@@ -53,7 +53,7 @@ class LandingPage extends StatelessWidget {
               width: 200,
               height: 200,
               decoration: BoxDecoration(
-                color: AppColors.cardBackground.withOpacity(0.7),
+                color: AppColors.cardBackground.withValues(alpha: 0.7),
                 shape: BoxShape.circle,
               ),
             ),

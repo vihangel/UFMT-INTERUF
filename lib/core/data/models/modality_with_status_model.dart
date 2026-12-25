@@ -70,6 +70,7 @@ class ModalityWithStatus {
       return 'Em disputa';
     }
   }
+
   static bool isUniqueGame(List<String> gameStatuses) {
     return gameStatuses.length == 1;
   }

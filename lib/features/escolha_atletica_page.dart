@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:interufmt/core/theme/app_colors.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -17,21 +21,19 @@ class EscolhaAtleticaPage extends StatefulWidget {
 }
 
 class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, SafeSetState {
   late TabController _tabController;
   late VotingService _votingService;
   late AuthService _authService;
   int _currentPageIndex = 0;
   List<Map<String, dynamic>> _currentSeries = [];
   String _currentSeriesName = 'Série A';
-  double _pageOffset = 0.0;
 
   List<Map<String, dynamic>> _serieA = [];
   List<Map<String, dynamic>> _serieB = [];
   bool _isLoading = true;
   String? _errorMessage;
   bool _isVoting = false;
-  bool _isAuthenticating = false;
   bool _isAuthenticated = false;
   StreamSubscription<AuthState>? _authSubscription;
 
@@ -43,29 +45,6 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
     return 'assets/images/$logoUrl';
   }
 
-  /*
- Future<void> _incrementTorcidometro(String athleticId) async {
-  // A classe Postgrest é a correta para usar o incremento
-  final postgrest = Supabase.instance.client.from('torcidometro');
-  
-  try {
-    // Tenta incrementar o campo 'pontos_torcida' em 1 para a atlética
-    await postgrest
-        .update({'pontos_torcida': postgrest.increment(1)}) 
-        .eq('athletic_id', athleticId)
-        .single();
-        
-  } catch (e) {
-    // Se a linha não existir (primeiro voto), a gente a cria (INSERT)
-    if (e.toString().contains('no rows found')) {
-       await Supabase.instance.client
-           .from('torcidometro')
-           .insert({'athletic_id': athleticId, 'pontos_torcida': 1});
-    }
-    print('Erro ao atualizar torcidometro: $e');
-  }
-}
-*/
   @override
   void initState() {
     super.initState();
@@ -105,12 +84,13 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
           _currentSeries = _serieB;
           _currentSeriesName = 'Série B';
         }
-        _currentPageIndex =
-            _tabPageControllers[_tabController.index]?.page?.round() ?? 0;
-        _pageOffset =
-            _tabPageControllers[_tabController.index]?.page ??
-            _tabPageControllers[_tabController.index]?.initialPage.toDouble() ??
-            0.0;
+        // A aba fora da tela desmonta o carrossel: sem clientes, ler `page`
+        // lança erro e a tela travava na série anterior.
+        final controller = _tabPageControllers[_tabController.index];
+        final page = controller != null && controller.hasClients
+            ? controller.page ?? 0.0
+            : 0.0;
+        _currentPageIndex = page.round();
       });
     });
   }
@@ -143,7 +123,10 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
     } catch (error) {
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Erro ao carregar atléticas: $error';
+        _errorMessage = friendlyErrorMessage(
+          error,
+          action: 'carregar as atléticas',
+        );
       });
     }
   }
@@ -214,10 +197,6 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
       return; // User cancelled
     }
 
-    setState(() {
-      _isAuthenticating = true;
-    });
-
     try {
       // Send magic link
       await _authService.signInWithMagicLink(email);
@@ -238,17 +217,15 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao enviar email: $error'),
+            content: Text(
+              error is AuthException
+                  ? error.message
+                  : friendlyErrorMessage(error, action: 'enviar o e-mail'),
+            ),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
         );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isAuthenticating = false;
-        });
       }
     }
   }
@@ -361,7 +338,9 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao salvar preferência: $error'),
+            content: Text(
+              friendlyErrorMessage(error, action: 'salvar sua escolha'),
+            ),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
@@ -412,7 +391,9 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao registrar voto: $error'),
+            content: Text(
+              friendlyErrorMessage(error, action: 'registrar o voto'),
+            ),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
@@ -430,49 +411,33 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
-        body: Column(
-          children: [
-            Expanded(child: Center(child: CircularProgressIndicator())),
-          ],
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    if (_errorMessage != null) {
+    // Sem as atléticas, ainda dá para entrar no app e escolher depois.
+    if (_errorMessage != null || (_serieA.isEmpty && _serieB.isEmpty)) {
       return Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      _errorMessage!,
-                      style: const TextStyle(color: Colors.red),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _loadAthletics,
-                      child: const Text('Tentar novamente'),
-                    ),
-                  ],
-                ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: _errorMessage != null
+                    ? AppErrorState(
+                        message: _errorMessage!,
+                        onRetry: _loadAthletics,
+                      )
+                    : const AppEmptyState(
+                        icon: Icons.groups_outlined,
+                        title: 'Nenhuma atlética cadastrada ainda',
+                      ),
               ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (_serieA.isEmpty && _serieB.isEmpty) {
-      return Scaffold(
-        body: Column(
-          children: [
-            Expanded(child: Center(child: Text('Nenhuma atlética encontrada'))),
-          ],
+              TextButton(
+                onPressed: () => context.go('/home'),
+                child: const Text('Continuar sem escolher'),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       );
     }
@@ -488,7 +453,7 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text(
-                      'Escolha uma Atlética',
+                      'Escolha sua atlética',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -533,7 +498,7 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
                       ),
                     ],
                     const Spacer(),
-                    ElevatedButton(
+                    FilledButton(
                       onPressed: _currentSeries.isNotEmpty && !_isVoting
                           ? _saveAndNavigate
                           : null,
@@ -552,8 +517,9 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Você poderá mudar no futuro. Sua escolha influencia no Torcidômetro',
+                      'Você pode mudar depois. Sua escolha conta no Torcidômetro.',
                       textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.secondaryText),
                     ),
                   ],
                 ),
@@ -577,8 +543,7 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
       _tabPageControllers[tabIndex]!.addListener(() {
         if (_tabController.index == tabIndex) {
           setState(() {
-            _pageOffset = _tabPageControllers[tabIndex]!.page!;
-            _currentPageIndex = _pageOffset.round();
+            _currentPageIndex = _tabPageControllers[tabIndex]!.page!.round();
           });
         }
       });
@@ -591,7 +556,10 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
         double scale = 1.0;
         double opacity = 1.0;
 
-        double page = _tabPageControllers[tabIndex]?.page ?? index.toDouble();
+        final controller = _tabPageControllers[tabIndex]!;
+        final page = controller.hasClients && controller.position.haveDimensions
+            ? controller.page!
+            : controller.initialPage.toDouble();
         double diff = (index - page).abs();
 
         scale = 1.0 - (diff * 0.2);

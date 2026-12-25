@@ -6,6 +6,7 @@ import 'app_styles.dart';
 class AppTheme {
   static ThemeData get theme {
     return ThemeData(
+      fontFamily: AppStyles.fontFamily,
       primaryColor: AppColors.darkBlue,
       scaffoldBackgroundColor: AppColors.background,
       textTheme: AppStyles.textTheme,
@@ -56,13 +57,31 @@ class AppTheme {
           ),
         ),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.white,
+          minimumSize: const Size(64, 52),
+          textStyle: AppStyles.button.copyWith(fontSize: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          minimumSize: const Size(64, 48),
+          side: const BorderSide(color: AppColors.primary),
+          textStyle: AppStyles.button,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
       cardTheme: CardThemeData(
         color: AppColors.cardBackground,
         elevation: 0,
-
+        clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
-          side: const BorderSide(color: AppColors.inputBorder, width: 2),
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: AppColors.inputBorder),
         ),
       ),
       checkboxTheme: CheckboxThemeData(

@@ -57,9 +57,9 @@ class AdminLoginViewModel extends ChangeNotifier {
           .from('roles')
           .select('role')
           .eq('user_id', user.id)
-          .single();
+          .maybeSingle();
 
-      final role = response['role'];
+      final role = response?['role'];
 
       if (role == 'admin') {
         if (context.mounted) {

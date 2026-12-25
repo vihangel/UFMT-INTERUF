@@ -14,6 +14,7 @@ import 'package:interufmt/features/escolha_atletica_page.dart';
 import 'package:interufmt/features/landing/landing_page.dart';
 import 'package:interufmt/features/rating_page.dart';
 import 'package:interufmt/features/torcidometro_page.dart';
+import 'package:interufmt/features/users/account/account_page.dart';
 import 'package:interufmt/features/users/athletics/athletics_page.dart';
 import 'package:interufmt/features/users/calendar/calendar_page.dart';
 import 'package:interufmt/features/users/home/home_page.dart';
@@ -83,6 +84,11 @@ class AppRoutes {
           builder: (context, state) => const HomePage(),
         ),
         GoRoute(
+          name: AccountPage.routename,
+          path: '/conta',
+          builder: (context, state) => const AccountPage(),
+        ),
+        GoRoute(
           name: NewsPage.routename,
           path: '/noticias',
           builder: (context, state) => const NewsPage(),
@@ -115,6 +121,8 @@ class AppRoutes {
         GoRoute(
           name: RatingPage.routename,
           path: '/classificacao',
+          // Sem os dados (ex.: página recarregada na web) volta para o início.
+          redirect: (context, state) => state.extra is Map ? null : '/home',
           builder: (context, state) {
             final Map<String, dynamic> extras =
                 state.extra as Map<String, dynamic>;

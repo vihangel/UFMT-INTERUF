@@ -301,7 +301,7 @@ class _GamesCrudPageState extends State<GamesCrudPage> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _filterStatus,
+                    initialValue: _filterStatus,
                     decoration: const InputDecoration(
                       labelText: 'Status',
                       border: OutlineInputBorder(),
@@ -350,7 +350,7 @@ class _GamesCrudPageState extends State<GamesCrudPage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _filterSeries,
+                    initialValue: _filterSeries,
                     decoration: const InputDecoration(
                       labelText: 'Série',
                       border: OutlineInputBorder(),
@@ -444,7 +444,7 @@ class _GamesCrudPageState extends State<GamesCrudPage> {
                               decoration: BoxDecoration(
                                 color: _getStatusColor(
                                   game['status'],
-                                ).withOpacity(0.1),
+                                ).withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Icon(
@@ -475,7 +475,7 @@ class _GamesCrudPageState extends State<GamesCrudPage> {
                                       decoration: BoxDecoration(
                                         color: _getStatusColor(
                                           game['status'],
-                                        ).withOpacity(0.2),
+                                        ).withValues(alpha: 0.2),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: Text(
@@ -629,7 +629,9 @@ class _GamesCrudPageState extends State<GamesCrudPage> {
                                       Container(
                                         padding: const EdgeInsets.all(8),
                                         decoration: BoxDecoration(
-                                          color: Colors.amber.withOpacity(0.1),
+                                          color: Colors.amber.withValues(
+                                            alpha: 0.1,
+                                          ),
                                           borderRadius: BorderRadius.circular(
                                             8,
                                           ),
@@ -816,7 +818,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
                 .toList();
           }
         } catch (e) {
-          print('Error loading athletics_standings: $e');
+          debugPrint('Error loading athletics_standings: $e');
           _selectedAthleticsForRanking = [];
         }
       }
@@ -1035,7 +1037,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
 
                       // Modality dropdown
                       DropdownButtonFormField<String>(
-                        value: _selectedModalityId,
+                        initialValue: _selectedModalityId,
                         decoration: const InputDecoration(
                           labelText: 'Modalidade *',
                           border: OutlineInputBorder(),
@@ -1076,7 +1078,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _selectedSeries,
+                              initialValue: _selectedSeries,
                               decoration: const InputDecoration(
                                 labelText: 'Série *',
                                 border: OutlineInputBorder(),
@@ -1121,7 +1123,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _selectedStatus,
+                              initialValue: _selectedStatus,
                               decoration: const InputDecoration(
                                 labelText: 'Status *',
                                 border: OutlineInputBorder(),
@@ -1196,7 +1198,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
 
                       // Venue
                       DropdownButtonFormField<String>(
-                        value: _selectedVenueId,
+                        initialValue: _selectedVenueId,
                         decoration: const InputDecoration(
                           labelText: 'Local',
                           border: OutlineInputBorder(),
@@ -1293,7 +1295,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
 
                         // Winner Athletic Dropdown (only shows Team A and Team B)
                         DropdownButtonFormField<String>(
-                          value: _selectedWinnerAthleticId,
+                          initialValue: _selectedWinnerAthleticId,
                           decoration: const InputDecoration(
                             labelText: 'Vencedor',
                             border: OutlineInputBorder(),
@@ -1325,8 +1327,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                  )
-                                  .toList(),
+                                  ),
                             if (_selectedAthleticB != null)
                               ...widget.athletics
                                   .where((a) => a['id'] == _selectedAthleticB)
@@ -1338,8 +1339,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                  )
-                                  .toList(),
+                                  ),
                           ],
                           onChanged: (value) {
                             setState(() {
@@ -1405,7 +1405,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
                       ] else ...[
                         // Athletic A
                         DropdownButtonFormField<String>(
-                          value: _selectedAthleticA,
+                          initialValue: _selectedAthleticA,
                           decoration: const InputDecoration(
                             labelText: 'Time A *',
                             border: OutlineInputBorder(),
@@ -1440,7 +1440,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
 
                         // Athletic B
                         DropdownButtonFormField<String>(
-                          value: _selectedAthleticB,
+                          initialValue: _selectedAthleticB,
                           decoration: const InputDecoration(
                             labelText: 'Time B *',
                             border: OutlineInputBorder(),
@@ -1659,7 +1659,7 @@ class _AthletesTabState extends State<_AthletesTab> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
-                value: selectedAthleteId,
+                initialValue: selectedAthleteId,
                 decoration: const InputDecoration(
                   labelText: 'Atleta *',
                   border: OutlineInputBorder(),
@@ -1899,7 +1899,7 @@ class _StatisticsTabState extends State<_StatisticsTab> {
 
   List<Map<String, dynamic>> _gameStats = [];
   List<Map<String, dynamic>> _statDefinitions = [];
-  Map<String, Map<String, Map<String, dynamic>>> _athleteStats = {};
+  final Map<String, Map<String, Map<String, dynamic>>> _athleteStats = {};
   List<Map<String, dynamic>> _gameAthletes = [];
   bool _isLoading = true;
 
@@ -1964,21 +1964,39 @@ class _StatisticsTabState extends State<_StatisticsTab> {
     }
   }
 
-  Future<void> _updateGameStat(String statCode, int currentValue) async {
-    final controller = TextEditingController(text: currentValue.toString());
+  Future<void> _updateGameStat(
+    String statCode,
+    ({int a, int b}) current,
+  ) async {
+    final controllerA = TextEditingController(text: current.a.toString());
+    final controllerB = TextEditingController(text: current.b.toString());
 
-    final result = await showDialog<int>(
+    final result = await showDialog<({int a, int b})>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Atualizar ${_getStatName(statCode)}'),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            labelText: 'Valor',
-            suffix: Text(_getStatUnit(statCode)),
-          ),
-          keyboardType: TextInputType.number,
-          autofocus: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: controllerA,
+              decoration: InputDecoration(
+                labelText: 'Equipe A',
+                suffix: Text(_getStatUnit(statCode)),
+              ),
+              keyboardType: TextInputType.number,
+              autofocus: true,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controllerB,
+              decoration: InputDecoration(
+                labelText: 'Equipe B',
+                suffix: Text(_getStatUnit(statCode)),
+              ),
+              keyboardType: TextInputType.number,
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -1987,9 +2005,10 @@ class _StatisticsTabState extends State<_StatisticsTab> {
           ),
           ElevatedButton(
             onPressed: () {
-              final value = int.tryParse(controller.text);
-              if (value != null) {
-                Navigator.pop(context, value);
+              final a = int.tryParse(controllerA.text);
+              final b = int.tryParse(controllerB.text);
+              if (a != null && b != null) {
+                Navigator.pop(context, (a: a, b: b));
               }
             },
             child: const Text('Salvar'),
@@ -2003,7 +2022,8 @@ class _StatisticsTabState extends State<_StatisticsTab> {
         await _repository.updateGameStat(
           gameId: widget.gameId,
           statCode: statCode,
-          value: result,
+          valueA: result.a,
+          valueB: result.b,
         );
         await _loadData();
         if (mounted) {
@@ -2112,12 +2132,12 @@ class _StatisticsTabState extends State<_StatisticsTab> {
     return stat['unit'] as String? ?? '';
   }
 
-  int _getGameStatValue(String statCode) {
+  ({int a, int b}) _getGameStatValue(String statCode) {
     final stat = _gameStats.firstWhere(
       (s) => s['stat_code'] == statCode,
-      orElse: () => {'value': 0},
+      orElse: () => const {},
     );
-    return stat['value'] as int? ?? 0;
+    return (a: stat['valuea'] as int? ?? 0, b: stat['valueb'] as int? ?? 0);
   }
 
   int _getAthleteStatValue(String athleteId, String statCode) {
@@ -2181,7 +2201,7 @@ class _StatisticsTabState extends State<_StatisticsTab> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '$value $statUnit',
+                  '${value.a} x ${value.b} $statUnit',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,

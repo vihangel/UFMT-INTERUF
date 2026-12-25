@@ -71,22 +71,6 @@ class LoginViewModel extends ChangeNotifier {
     return LoginResult.failure;
   }
 
-  Future<void> onGoogleSignIn() async {
-    loading = true;
-    error = "Google Sign-In foi removido. Use autenticação por email.";
-    notifyListeners();
-    loading = false;
-    notifyListeners();
-  }
-
-  Future<void> onAppleSignIn() async {
-    loading = true;
-    error = "Apple Sign-In foi removido. Use autenticação por email.";
-    notifyListeners();
-    loading = false;
-    notifyListeners();
-  }
-
   void onGoToRegister() {
     // TODO: navegar para registro
   }

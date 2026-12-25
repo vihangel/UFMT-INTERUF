@@ -592,7 +592,7 @@ class _AthleticFormDialogState extends State<_AthleticFormDialog> {
 
                       // Series dropdown
                       DropdownButtonFormField<String>(
-                        value: _selectedSeries,
+                        initialValue: _selectedSeries,
                         decoration: const InputDecoration(
                           labelText: 'Série *',
                           border: OutlineInputBorder(),

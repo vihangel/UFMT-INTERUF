@@ -562,7 +562,7 @@ class _ModalityFormDialogState extends State<_ModalityFormDialog> {
 
                       // Gender dropdown
                       DropdownButtonFormField<String>(
-                        value: _selectedGender,
+                        initialValue: _selectedGender,
                         decoration: const InputDecoration(
                           labelText: 'Naipe *',
                           border: OutlineInputBorder(),

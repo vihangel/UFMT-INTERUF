@@ -83,8 +83,6 @@ class _SocialMediaButton extends StatelessWidget {
 
   static Future<void> _launchURL(String url) async {
     final Uri uri = Uri.parse(url);
-    if (!await launchUrl(uri)) {
-      throw Exception('Não foi possível abrir o link $url');
-    }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 }

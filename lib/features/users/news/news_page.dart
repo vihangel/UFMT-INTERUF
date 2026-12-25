@@ -1,9 +1,9 @@
 // lib/features/users/pagina_noticias.dart
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:interufmt/features/pagina_noticias/pagina_noticia_detalhes.dart';
-import 'package:interufmt/features/users/home/home_page.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
+import 'package:interufmt/core/widgets/home_back_button.dart';
 import 'package:interufmt/features/users/news/viewmodel/news_viewmodel.dart';
 import 'package:interufmt/features/users/news/widget/news_widget.dart';
 import 'package:provider/provider.dart';
@@ -32,60 +32,22 @@ class _NewsPageState extends State<NewsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notícias'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            context.goNamed(HomePage.routename);
-          },
-        ),
+        leading: const HomeBackButton(),
       ),
       body: RefreshIndicator(
         onRefresh: () => context.read<NewsViewModel>().fetchNews(),
         child: viewModel.isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AppListSkeleton(itemHeight: 150)
             : viewModel.errorMessage != null
-            ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: Colors.red,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Erro ao carregar notícias',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      viewModel.errorMessage!,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () =>
-                          context.read<NewsViewModel>().fetchNews(),
-                      child: const Text('Tentar novamente'),
-                    ),
-                  ],
-                ),
+            ? AppErrorState(
+                message: viewModel.errorMessage!,
+                onRetry: () => context.read<NewsViewModel>().fetchNews(),
               )
             : viewModel.news.isEmpty
-            ? const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.article_outlined, size: 64, color: Colors.grey),
-                    SizedBox(height: 16),
-                    Text(
-                      'Nenhuma notícia encontrada',
-                      style: TextStyle(fontSize: 18, color: Colors.grey),
-                    ),
-                  ],
-                ),
+            ? const AppEmptyState(
+                icon: Icons.article_outlined,
+                title: 'Nenhuma notícia por enquanto',
+                message: 'As novidades dos jogos aparecem aqui.',
               )
             : ListView.builder(
                 itemCount: viewModel.news.length,

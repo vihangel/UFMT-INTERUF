@@ -72,7 +72,8 @@ class LoginForm extends StatelessWidget {
               ),
               AppButton.text(
                 label: 'Esqueceu a senha?',
-                onPressed: () => context.goNamed(ForgotPasswordPage.routename),
+                onPressed: () =>
+                    context.pushNamed(ForgotPasswordPage.routename),
               ),
             ],
           ),

@@ -3,7 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:interufmt/core/data/atletica_model.dart';
-import 'package:interufmt/features/users/home/home_page.dart';
+import 'package:interufmt/core/theme/app_colors.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
+import 'package:interufmt/core/widgets/home_back_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/data/repositories/torcidometro_repository.dart';
 import '../core/services/voting_service.dart';
@@ -11,7 +15,7 @@ import '../core/data/services/auth_service.dart';
 import 'escolha_atletica_page.dart';
 
 // Mapeamento de cores final para todas as atléticas (usado para as barras)
-const Map<String, Color> ATLETICA_COLORS = {
+const Map<String, Color> atleticaColors = {
   'Trojan': Color(0xFF1E3A8A),
   'Pintada': Color(0xFFFF5722),
   'Guara': Color(0xFFD32F2F),
@@ -56,7 +60,7 @@ class TorcidometroPage extends StatefulWidget {
 }
 
 class _TorcidometroPageState extends State<TorcidometroPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, SafeSetState {
   late TabController _tabController;
   late TorcidometroRepository _repository;
   late VotingService _votingService;
@@ -74,7 +78,6 @@ class _TorcidometroPageState extends State<TorcidometroPage>
   double _maxPointsB = 1.0;
 
   // User vote info
-  String? _userVotedAthleticId;
   Map<String, dynamic>? _userVotedAthletic;
   bool _isLoadingUserVote = true;
 
@@ -85,7 +88,7 @@ class _TorcidometroPageState extends State<TorcidometroPage>
 
   // Função auxiliar para obter a cor da atlética
   Color _getAtleticaColor(String nome) {
-    return ATLETICA_COLORS[nome] ?? Colors.grey[400]!;
+    return atleticaColors[nome] ?? Colors.grey[400]!;
   }
 
   @override
@@ -124,13 +127,12 @@ class _TorcidometroPageState extends State<TorcidometroPage>
               .single();
 
           setState(() {
-            _userVotedAthleticId = votedAthleticId;
             _userVotedAthletic = response;
           });
         }
       }
     } catch (error) {
-      print('Error loading user vote: $error');
+      debugPrint('Falha ao carregar o voto: $error');
     } finally {
       setState(() {
         _isLoadingUserVote = false;
@@ -157,7 +159,10 @@ class _TorcidometroPageState extends State<TorcidometroPage>
     } catch (error) {
       setState(() {
         _isLoadingA = false;
-        _errorMessageA = 'Erro ao carregar ranking da Série A: $error';
+        _errorMessageA = friendlyErrorMessage(
+          error,
+          action: 'carregar o ranking da Série A',
+        );
       });
     }
   }
@@ -181,7 +186,10 @@ class _TorcidometroPageState extends State<TorcidometroPage>
     } catch (error) {
       setState(() {
         _isLoadingB = false;
-        _errorMessageB = 'Erro ao carregar ranking da Série B: $error';
+        _errorMessageB = friendlyErrorMessage(
+          error,
+          action: 'carregar o ranking da Série B',
+        );
       });
     }
   }
@@ -197,52 +205,50 @@ class _TorcidometroPageState extends State<TorcidometroPage>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Torcidômetro'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            context.goNamed(HomePage.routename);
-          },
-        ),
+        leading: const HomeBackButton(),
       ),
-      body: Column(
-        children: [
-          // User Vote Card (above tabs)
-          _buildUserVoteCard(),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            // User Vote Card (above tabs)
+            _buildUserVoteCard(),
 
-          // Tabs
-          TabBar(
-            controller: _tabController,
-            tabs: const [
-              Tab(text: 'Série A'),
-              Tab(text: 'Série B'),
-            ],
-          ),
-
-          // Tab Content
-          Expanded(
-            child: TabBarView(
+            // Tabs
+            TabBar(
               controller: _tabController,
-              children: [
-                _buildRankingTabWithLoading(
-                  _serieA,
-                  _maxPointsA,
-                  'Série A',
-                  _isLoadingA,
-                  _errorMessageA,
-                  _loadSerieA,
-                ),
-                _buildRankingTabWithLoading(
-                  _serieB,
-                  _maxPointsB,
-                  'Série B',
-                  _isLoadingB,
-                  _errorMessageB,
-                  _loadSerieB,
-                ),
+              tabs: const [
+                Tab(text: 'Série A'),
+                Tab(text: 'Série B'),
               ],
             ),
-          ),
-        ],
+
+            // Tab Content
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildRankingTabWithLoading(
+                    _serieA,
+                    _maxPointsA,
+                    'Série A',
+                    _isLoadingA,
+                    _errorMessageA,
+                    _loadSerieA,
+                  ),
+                  _buildRankingTabWithLoading(
+                    _serieB,
+                    _maxPointsB,
+                    'Série B',
+                    _isLoadingB,
+                    _errorMessageB,
+                    _loadSerieB,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -258,9 +264,9 @@ class _TorcidometroPageState extends State<TorcidometroPage>
     // User is not authenticated
     if (!_authService.isAuthenticated) {
       return Container(
-        margin: const EdgeInsets.all(16),
+        margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Card(
-          elevation: 2,
+          margin: EdgeInsets.zero,
           child: InkWell(
             onTap: () {
               // Navigate to escolha atletica page to login and vote
@@ -289,7 +295,7 @@ class _TorcidometroPageState extends State<TorcidometroPage>
                         Text(
                           'Escolha sua atlética e ajude no torcidômetro!',
                           style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: Colors.grey[600]),
+                              ?.copyWith(color: AppColors.secondaryText),
                         ),
                       ],
                     ),
@@ -308,7 +314,6 @@ class _TorcidometroPageState extends State<TorcidometroPage>
       return Container(
         margin: const EdgeInsets.all(16),
         child: Card(
-          elevation: 2,
           child: InkWell(
             onTap: () {
               // Navigate to escolha atletica page to vote
@@ -337,7 +342,7 @@ class _TorcidometroPageState extends State<TorcidometroPage>
                         Text(
                           'Escolha sua atlética favorita!',
                           style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: Colors.grey[600]),
+                              ?.copyWith(color: AppColors.secondaryText),
                         ),
                       ],
                     ),
@@ -361,7 +366,6 @@ class _TorcidometroPageState extends State<TorcidometroPage>
     return Container(
       margin: const EdgeInsets.all(16),
       child: Card(
-        elevation: 3,
         color: Colors.grey[100],
         child: InkWell(
           onTap: () async {
@@ -384,7 +388,7 @@ class _TorcidometroPageState extends State<TorcidometroPage>
                     borderRadius: BorderRadius.circular(8),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -442,7 +446,7 @@ class _TorcidometroPageState extends State<TorcidometroPage>
                       Text(
                         'Série $series',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey[600],
+                          color: AppColors.secondaryText,
                         ),
                       ),
                     ],
@@ -450,13 +454,17 @@ class _TorcidometroPageState extends State<TorcidometroPage>
                 ),
                 Column(
                   children: [
-                    Icon(Icons.swap_horiz, color: Colors.grey[600], size: 24),
+                    Icon(
+                      Icons.swap_horiz,
+                      color: AppColors.secondaryText,
+                      size: 24,
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       'Trocar',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.secondaryText,
+                      ),
                     ),
                   ],
                 ),
@@ -506,34 +514,18 @@ class _TorcidometroPageState extends State<TorcidometroPage>
     VoidCallback onRetry,
   ) {
     if (isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppListSkeleton(itemHeight: 48);
     }
 
     if (errorMessage != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.red),
-            const SizedBox(height: 16),
-            Text(
-              errorMessage,
-              style: const TextStyle(color: Colors.red),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: onRetry,
-              child: const Text('Tentar novamente'),
-            ),
-          ],
-        ),
-      );
+      return AppErrorState(message: errorMessage, onRetry: onRetry);
     }
 
     if (ranking.isEmpty) {
-      return const Center(
-        child: Text('Nenhuma atlética encontrada nesta série.'),
+      return const AppEmptyState(
+        icon: Icons.how_to_vote_outlined,
+        title: 'Ainda não há votos nesta série',
+        message: 'Vote na sua atlética e coloque a torcida no topo.',
       );
     }
 
@@ -559,8 +551,8 @@ class _TorcidometroPageState extends State<TorcidometroPage>
   Widget _buildTopRankCard(Atletica atletica) {
     return Card(
       margin: const EdgeInsets.all(16),
-      elevation: 4,
-      child: Padding(
+      child: Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
@@ -591,8 +583,11 @@ class _TorcidometroPageState extends State<TorcidometroPage>
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             Text(
-              '${atletica.pontos} Pontos',
-              style: const TextStyle(fontSize: 16, color: Colors.grey),
+              votesLabel(atletica.pontos),
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppColors.secondaryText,
+              ),
             ),
           ],
         ),
@@ -602,81 +597,100 @@ class _TorcidometroPageState extends State<TorcidometroPage>
 
   Widget _buildBarRankingList(List<Atletica> list, double maxPoints) {
     return Column(
-      children: list.asMap().entries.map((entry) {
-        final Atletica atletica = entry.value;
-        final double ratio = atletica.pontos / maxPoints;
-        final Color atleticaColor = _getAtleticaColor(atletica.nome);
-
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // 1. Ícone de Bola (Substituído pela logo da atlética no seu último pedido)
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.grey.shade300, width: 2),
-                ),
-                child: ClipOval(
-                  child: Image.asset(
-                    _getAtleticAssetPath(atletica.logo ?? ''),
-                    height: 40,
-                    width: 40,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      // Usando o ícone de futebol como fallback visual
-                      return const Icon(Icons.sports_soccer, size: 24);
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // 2. Barra de Progresso e Pontuação
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      // Barra de Fundo
-                      Container(height: 30, color: Colors.grey[200]),
-                      // Barra de Progresso
-                      Container(
-                        height: 30,
-                        // Ajusta a largura para ser relativa à tela, mas com um limite visual (75%)
-                        width: MediaQuery.of(context).size.width * ratio * 0.75,
-                        color: atleticaColor, // Cor dinâmica
-                      ),
-                      // Texto da Pontuação
-                      Positioned.fill(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 10.0),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              '${atletica.pontos}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-            ],
+      children: [
+        for (final atletica in list)
+          RankingBar(
+            atletica: atletica,
+            maxPoints: maxPoints,
+            color: _getAtleticaColor(atletica.nome),
           ),
-        );
-      }).toList(),
+      ],
+    );
+  }
+}
+
+String votesLabel(int votes) => votes == 1 ? '1 voto' : '$votes votos';
+
+/// Linha do ranking: posição, logo, nome, votos e barra proporcional ao líder.
+class RankingBar extends StatelessWidget {
+  final Atletica atletica;
+  final double maxPoints;
+  final Color color;
+
+  const RankingBar({
+    super.key,
+    required this.atletica,
+    required this.maxPoints,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Com todos zerados, a divisão daria NaN e quebraria o layout.
+    final ratio = maxPoints <= 0
+        ? 0.0
+        : (atletica.pontos / maxPoints).clamp(0.0, 1.0);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 28,
+            child: Text(
+              '${atletica.posicao}º',
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.secondaryText,
+              ),
+            ),
+          ),
+          ClipOval(
+            child: Image.asset(
+              'assets/images/${atletica.logo ?? ''}',
+              height: 40,
+              width: 40,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) =>
+                  const Icon(Icons.sports_soccer, size: 40),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        atletica.nome,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      votesLabel(atletica.pontos),
+                      style: const TextStyle(color: AppColors.secondaryText),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: LinearProgressIndicator(
+                    value: ratio,
+                    minHeight: 10,
+                    color: color,
+                    backgroundColor: AppColors.inputBorder,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

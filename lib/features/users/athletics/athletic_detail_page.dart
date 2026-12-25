@@ -1,6 +1,9 @@
 // lib/features/users/athletics/athletic_detail_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:interufmt/core/theme/app_colors.dart';
@@ -29,7 +32,7 @@ class AthleticDetailPage extends StatefulWidget {
 }
 
 class AthleticDetailPageState extends State<AthleticDetailPage>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, SafeSetState {
   late TabController _mainTabController;
   late AthleticDetailRepository _repository;
 
@@ -88,7 +91,10 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
     } catch (error) {
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Erro ao carregar detalhes da atlética: $error';
+        _errorMessage = friendlyErrorMessage(
+          error,
+          action: 'carregar detalhes da atlética',
+        );
       });
     }
   }
@@ -110,7 +116,7 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
     } catch (error) {
       if (mounted) {
         setState(() {
-          _errorMessage = 'Erro ao carregar jogos: $error';
+          _errorMessage = friendlyErrorMessage(error, action: 'carregar jogos');
         });
       }
     }
@@ -124,10 +130,6 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
 
   String _formatDate(DateTime date) {
     return DateFormat('dd/MM/yyyy').format(date);
-  }
-
-  String _formatGameTime(DateTime dateTime) {
-    return DateFormat('HH:mm').format(dateTime);
   }
 
   @override
@@ -146,12 +148,10 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.bar_chart,
-              color: Colors.black,
-            ), // Ícone de barras
+            tooltip: 'Torcidômetro',
+            icon: const Icon(Icons.bar_chart, color: Colors.black),
             onPressed: () {
-              context.goNamed(TorcidometroPage.routename);
+              context.pushNamed(TorcidometroPage.routename);
             },
           ),
           const SizedBox(width: 8),
@@ -166,46 +166,34 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
               )
             : null,
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-          ? _buildErrorState()
-          : _athleticDetail == null
-          ? const Center(child: Text('Atlética não encontrada'))
-          : Column(
-              children: [
-                _buildAthleticHeader(),
-                Expanded(
-                  child: TabBarView(
-                    controller: _mainTabController,
-                    children: [_buildCalendarTab(), _buildModalitiesTab()],
+      body: SafeArea(
+        top: false,
+        child: _isLoading
+            ? const AppListSkeleton()
+            : _errorMessage != null
+            ? _buildErrorState()
+            : _athleticDetail == null
+            ? const AppEmptyState(
+                icon: Icons.groups_outlined,
+                title: 'Atlética não encontrada',
+              )
+            : Column(
+                children: [
+                  _buildAthleticHeader(),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _mainTabController,
+                      children: [_buildCalendarTab(), _buildModalitiesTab()],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _loadAthleticDetail,
-            child: const Text('Tentar novamente'),
-          ),
-        ],
-      ),
-    );
+    return AppErrorState(message: _errorMessage!, onRetry: _loadAthleticDetail);
   }
 
   Widget _buildAthleticHeader() {
@@ -237,7 +225,7 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
                     child: const Icon(
                       Icons.sports,
                       size: 60,
-                      color: Colors.grey,
+                      color: AppColors.secondaryText,
                     ),
                   );
                 },
@@ -279,7 +267,10 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
 
   Widget _buildCalendarTab() {
     if (_availableDates.isEmpty) {
-      return const Center(child: Text('Nenhuma data disponível'));
+      return const AppEmptyState(
+        icon: Icons.event_busy_outlined,
+        title: 'Nenhum jogo marcado ainda',
+      );
     }
 
     return Column(
@@ -294,7 +285,7 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
               const SizedBox(width: 12),
               Expanded(
                 child: DropdownButtonFormField<DateTime>(
-                  value: _selectedDate,
+                  initialValue: _selectedDate,
                   decoration: const InputDecoration(
                     labelText: 'Selecione a data',
                     border: OutlineInputBorder(),
@@ -332,11 +323,9 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
     final games = _currentGames;
 
     if (games.isEmpty) {
-      return const Center(
-        child: Text(
-          'Nenhum jogo nesta data',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
-        ),
+      return const AppEmptyState(
+        icon: Icons.event_busy_outlined,
+        title: 'Nenhum jogo nesta data',
       );
     }
 
@@ -401,11 +390,9 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
 
   Widget _buildModalitiesTab() {
     if (_modalities.isEmpty) {
-      return const Center(
-        child: Text(
-          'Nenhuma modalidade encontrada',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
-        ),
+      return const AppEmptyState(
+        icon: Icons.sports_outlined,
+        title: 'Nenhuma modalidade encontrada',
       );
     }
 
@@ -456,16 +443,14 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
           ),
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: modality.icon != null
-                ? SvgPicture.asset(
-                    'assets/icons/ic_${modality.icon}.svg',
-                    colorFilter: const ColorFilter.mode(
-                      AppColors.primary,
-                      BlendMode.srcIn,
-                    ),
-                    fit: BoxFit.contain,
-                  )
-                : const Icon(Icons.sports, color: AppColors.primary, size: 24),
+            child: SvgPicture.asset(
+              modality.assetPath,
+              colorFilter: const ColorFilter.mode(
+                AppColors.primary,
+                BlendMode.srcIn,
+              ),
+              fit: BoxFit.contain,
+            ),
           ),
         ),
         title: Text(
@@ -495,30 +480,17 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
     );
   }
 
-  String _getStatusText(String status) {
-    switch (status.toLowerCase()) {
-      case 'finished':
-        return 'FINALIZADO';
-      case 'live':
-        return 'AO VIVO';
-      case 'scheduled':
-        return 'AGENDADO';
-      default:
-        return status.toUpperCase();
-    }
-  }
-
   Color _getModalityStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'concluída':
       case 'finalizada':
-        return Colors.green;
+        return AppColors.success;
       case 'em andamento':
       case 'em disputa':
-        return Colors.orange;
+        return const Color(0xFF8A5A00);
       case 'programada':
       case 'não iniciada':
-        return Colors.blue;
+        return AppColors.primary;
       default:
         return Colors.grey;
     }

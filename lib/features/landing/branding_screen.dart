@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 // O 'main.dart' continua controlando quando ela aparece e desaparece.
 
 class BrandingScreen extends StatefulWidget {
-  const BrandingScreen({Key? key}) : super(key: key);
+  const BrandingScreen({super.key});
 
   @override
   State<BrandingScreen> createState() => _BrandingScreenState();
