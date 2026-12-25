@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:interufmt/core/data/services/auth_service.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
+import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/widgets/app_states.dart';
+import 'package:interufmt/core/widgets/home_back_button.dart';
 import 'package:provider/provider.dart';
 
 class AdminPanelPage extends StatefulWidget {
@@ -15,10 +19,12 @@ class AdminPanelPage extends StatefulWidget {
   State<AdminPanelPage> createState() => _AdminPanelPageState();
 }
 
-class _AdminPanelPageState extends State<AdminPanelPage> {
+class _AdminPanelPageState extends State<AdminPanelPage> with SafeSetState {
   bool _isLoading = true;
-  bool _isAuthorized = false;
   String? _userRole;
+  String? _errorMessage;
+
+  bool get _isAuthorized => AuthService.canManage(_userRole);
 
   @override
   void initState() {
@@ -27,24 +33,23 @@ class _AdminPanelPageState extends State<AdminPanelPage> {
   }
 
   Future<void> _checkAuthorization() async {
-    final authService = context.read<AuthService>();
-
-    if (!authService.isAuthenticated) {
-      setState(() {
-        _isLoading = false;
-        _isAuthorized = false;
-      });
-      return;
-    }
-
-    final isAuthorized = await authService.isAdminOrModerator();
-    final role = await authService.getUserRole();
-
     setState(() {
-      _isLoading = false;
-      _isAuthorized = isAuthorized;
-      _userRole = role;
+      _isLoading = true;
+      _errorMessage = null;
     });
+    try {
+      final role = await context.read<AuthService>().getUserRole();
+      setState(() => _userRole = role);
+    } catch (error) {
+      setState(
+        () => _errorMessage = friendlyErrorMessage(
+          error,
+          action: 'conferir sua permissão',
+        ),
+      );
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -53,6 +58,19 @@ class _AdminPanelPageState extends State<AdminPanelPage> {
       return Scaffold(
         appBar: AppBar(title: const Text('Painel Administrativo')),
         body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Scaffold(
+        appBar: AppBar(
+          leading: const HomeBackButton(),
+          title: const Text('Painel Administrativo'),
+        ),
+        body: AppErrorState(
+          message: _errorMessage!,
+          onRetry: _checkAuthorization,
+        ),
       );
     }
 
@@ -80,7 +98,7 @@ class _AdminPanelPageState extends State<AdminPanelPage> {
                 const SizedBox(height: 32),
                 ElevatedButton.icon(
                   onPressed: () {
-                    context.pop();
+                    context.canPop() ? context.pop() : context.go('/home');
                   },
                   icon: const Icon(Icons.arrow_back),
                   label: const Text('Voltar'),
@@ -94,6 +112,7 @@ class _AdminPanelPageState extends State<AdminPanelPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const HomeBackButton(),
         title: const Text('Painel Administrativo'),
         actions: [
           Padding(
@@ -147,8 +166,9 @@ class _AdminPanelPageState extends State<AdminPanelPage> {
             const SizedBox(height: 24),
 
             // Grid of CRUD cards
-            GridView.count(
-              crossAxisCount: 2,
+            GridView.extent(
+              // Dois cartões por linha no celular, mais em telas largas.
+              maxCrossAxisExtent: 240,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 16,

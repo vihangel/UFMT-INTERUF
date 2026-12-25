@@ -16,7 +16,7 @@ class AthleticsRepository {
           .from('athletics')
           .select('id, name, nickname, logo_url')
           .eq('series', series)
-          .order('nickname');
+          .order('nickname', ascending: true);
 
       if (response.isEmpty) {
         return [];
@@ -49,7 +49,10 @@ class AthleticsRepository {
   /// Get all athletics (raw data for CRUD)
   Future<List<Map<String, dynamic>>> getAllAthleticsForCrud() async {
     try {
-      final response = await _client.from('athletics').select().order('name');
+      final response = await _client
+          .from('athletics')
+          .select()
+          .order('name', ascending: true);
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {

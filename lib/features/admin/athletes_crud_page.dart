@@ -1,5 +1,6 @@
 // lib/features/admin/athletes_crud_page.dart
 
+import 'package:interufmt/core/utils/safe_set_state.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:interufmt/core/data/repositories/athletes_repository.dart';
@@ -15,7 +16,7 @@ class AthletesCrudPage extends StatefulWidget {
   State<AthletesCrudPage> createState() => _AthletesCrudPageState();
 }
 
-class _AthletesCrudPageState extends State<AthletesCrudPage> {
+class _AthletesCrudPageState extends State<AthletesCrudPage> with SafeSetState {
   late AthletesRepository _repository;
   late AthleticsRepository _athleticsRepository;
   List<Map<String, dynamic>> _athletes = [];
@@ -312,7 +313,8 @@ class _AthletesCrudPageState extends State<AthletesCrudPage> {
                 : RefreshIndicator(
                     onRefresh: _loadData,
                     child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      // Espaço para o último item não ficar atrás do botão.
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                       itemCount: _filteredAthletes.length,
                       itemBuilder: (context, index) {
                         final athlete = _filteredAthletes[index];
@@ -468,7 +470,8 @@ class _AthleteFormDialog extends StatefulWidget {
   State<_AthleteFormDialog> createState() => _AthleteFormDialogState();
 }
 
-class _AthleteFormDialogState extends State<_AthleteFormDialog> {
+class _AthleteFormDialogState extends State<_AthleteFormDialog>
+    with SafeSetState {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _fullNameController;
   late TextEditingController _rgaController;

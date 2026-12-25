@@ -1,11 +1,12 @@
 // lib/features/admin/venues_crud_page.dart
 
+import 'package:interufmt/core/utils/safe_set_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:interufmt/core/data/models/venues_model.dart';
 import 'package:interufmt/core/data/repositories/venues_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:interufmt/core/utils/open_link.dart';
 
 class VenuesCrudPage extends StatefulWidget {
   static const String routename = 'venues-crud';
@@ -16,7 +17,7 @@ class VenuesCrudPage extends StatefulWidget {
   State<VenuesCrudPage> createState() => _VenuesCrudPageState();
 }
 
-class _VenuesCrudPageState extends State<VenuesCrudPage> {
+class _VenuesCrudPageState extends State<VenuesCrudPage> with SafeSetState {
   late VenuesRepository _repository;
   List<Venue> _venues = [];
   List<Venue> _filteredVenues = [];
@@ -153,22 +154,11 @@ class _VenuesCrudPageState extends State<VenuesCrudPage> {
     }
   }
 
-  Future<void> _openMap(Venue venue) async {
-    if (venue.lat != null && venue.lng != null) {
-      final url =
-          'https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}';
-      final Uri uri = Uri.parse(url);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Não foi possível abrir o mapa')),
-          );
-        }
-      }
-    }
-  }
+  Future<void> _openMap(Venue venue) => openLink(
+    context,
+    'https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}',
+    failureMessage: 'Não foi possível abrir o mapa.',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -309,7 +299,8 @@ class _VenuesCrudPageState extends State<VenuesCrudPage> {
 
   Widget _buildVenuesList() {
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      // Espaço para o último item não ficar atrás do botão.
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       itemCount: _filteredVenues.length,
       itemBuilder: (context, index) {
         final venue = _filteredVenues[index];
@@ -480,7 +471,7 @@ class _VenueFormDialog extends StatefulWidget {
   State<_VenueFormDialog> createState() => _VenueFormDialogState();
 }
 
-class _VenueFormDialogState extends State<_VenueFormDialog> {
+class _VenueFormDialogState extends State<_VenueFormDialog> with SafeSetState {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _addressController;

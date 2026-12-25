@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:interufmt/core/data/atletica_model.dart';
 import 'package:interufmt/core/theme/app_theme.dart';
 import 'package:interufmt/core/widgets/app_states.dart';
+import 'package:interufmt/core/widgets/row_2team_stats_widget.dart';
 import 'package:interufmt/core/widgets/card_game_widget.dart';
 import 'package:interufmt/core/widgets/tabela_classificacao.dart';
 import 'package:interufmt/features/torcidometro_page.dart';
@@ -124,5 +125,12 @@ void main() {
       scale: 1.6,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('jogo sem placar mostra 0 X 0, nunca null', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: Row2teamStatsWidget())),
+    );
+    expect(find.text('0 X 0'), findsOneWidget);
   });
 }

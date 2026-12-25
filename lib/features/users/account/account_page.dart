@@ -10,15 +10,13 @@ import 'package:interufmt/core/widgets/home_back_button.dart';
 import 'package:interufmt/features/escolha_atletica_page.dart';
 import 'package:interufmt/features/users/login/login_page.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
-import 'package:url_launcher/url_launcher.dart';
+import 'package:interufmt/core/utils/open_link.dart';
 
 /// Conta de quem usa o app: sair, excluir a conta e ler a política.
 class AccountPage extends StatefulWidget {
   static const String routename = 'account';
-  static final Uri privacyPolicy = Uri.parse(
-    'https://www.vihangel.com.br/projetos/interufmt/politica-de-privacidade',
-  );
+  static const String privacyPolicy =
+      'https://www.vihangel.com.br/projetos/interufmt/politica-de-privacidade';
 
   const AccountPage({super.key});
 
@@ -51,20 +49,11 @@ class _AccountPageState extends State<AccountPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> _openPrivacyPolicy() async {
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        AccountPage.privacyPolicy,
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (_) {
-      // Tratado abaixo, como quando não há navegador.
-    }
-    if (!opened && mounted) {
-      _showMessage('Não foi possível abrir a política de privacidade.');
-    }
-  }
+  Future<void> _openPrivacyPolicy() => openLink(
+    context,
+    AccountPage.privacyPolicy,
+    failureMessage: 'Não foi possível abrir a política de privacidade.',
+  );
 
   Future<void> _signOut() async {
     setState(() => _busy = true);
@@ -333,9 +322,7 @@ class _SignInCardState extends State<_SignInCard> {
     try {
       await widget.auth.signInWithMagicLink(email);
     } catch (e) {
-      error = e is AuthException && !isConnectionError(e)
-          ? e.message
-          : friendlyErrorMessage(e, action: 'enviar o link');
+      error = friendlyErrorMessage(e, action: 'enviar o link');
     }
     if (!mounted) return;
     setState(() {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:interufmt/core/data/services/auth_service.dart';
 import 'package:interufmt/core/data/services/profile_service.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
 
 enum LoginResult { successHome, successChooseAthletic, failure }
 
@@ -12,16 +12,10 @@ class LoginViewModel extends ChangeNotifier {
   String email = '';
   String password = '';
   bool remember = false;
-  bool obscure = true;
   bool loading = false;
   String? error;
 
   LoginViewModel(this._auth, this._profileService);
-
-  void toggleObscure() {
-    obscure = !obscure;
-    notifyListeners();
-  }
 
   set rememberSetter(bool v) {
     remember = v;
@@ -30,48 +24,49 @@ class LoginViewModel extends ChangeNotifier {
 
   set emailSetter(String v) {
     email = v;
-    notifyListeners();
   }
 
   set passwordSetter(String v) {
     password = v;
-    notifyListeners();
   }
 
-  Future<LoginResult> login(String email, String password) async {
+  Future<LoginResult> login() async {
+    if (!(formKey.currentState?.validate() ?? false)) {
+      return LoginResult.failure;
+    }
     loading = true;
     error = null;
     notifyListeners();
     try {
-      await _auth.signInWithPassword(email, password);
-      final profile = await _profileService.getMyProfile();
-      if (profile?['selected_athletic_id'] == null) {
-        return LoginResult.successChooseAthletic;
-      } else {
-        return LoginResult.successHome;
-      }
-    } on AuthException catch (e) {
-      error = e.message;
+      await _auth.signInWithPassword(email.trim(), password);
+      return await _hasChosenAthletic()
+          ? LoginResult.successHome
+          : LoginResult.successChooseAthletic;
+    } catch (e) {
+      error = friendlyErrorMessage(e, action: 'entrar');
       return LoginResult.failure;
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
-  // Ações (plugue com seu backend)
-  void onForgotPassword() {
-    // TODO: navegar para fluxo de recuperação
-  }
-
-  Future<LoginResult> onSubmit() async {
-    if (formKey.currentState?.validate() ?? false) {
-      return await login(email, password);
+  /// A pessoa já entrou: uma falha aqui não pode parecer erro de login.
+  Future<bool> _hasChosenAthletic() async {
+    try {
+      final profile = await _profileService.getMyProfile();
+      return profile?['selected_athletic_id'] != null;
+    } catch (e) {
+      debugPrint('Falha ao ler o perfil: $e');
+      return false;
     }
-    return LoginResult.failure;
   }
 
-  void onGoToRegister() {
-    // TODO: navegar para registro
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

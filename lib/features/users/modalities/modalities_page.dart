@@ -62,7 +62,9 @@ class ModalitiesPageState extends State<ModalitiesPage>
 
         _serieAModalities = _repository.groupModalitiesByGender(serieAList);
         _serieBModalities = _repository.groupModalitiesByGender(serieBList);
-        _currentModalities = _serieAModalities;
+        _currentModalities = _tabController.index == 0
+            ? _serieAModalities
+            : _serieBModalities;
         _isLoading = false;
       });
     } catch (error) {

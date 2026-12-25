@@ -1,11 +1,12 @@
 // lib/features/admin/news_crud_page.dart
 
+import 'package:interufmt/core/utils/safe_set_state.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:interufmt/core/data/models/news_model.dart';
 import 'package:interufmt/core/data/repositories/news_repository.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:interufmt/core/utils/open_link.dart';
 
 class NewsCrudPage extends StatefulWidget {
   static const String routename = 'news-crud';
@@ -16,7 +17,7 @@ class NewsCrudPage extends StatefulWidget {
   State<NewsCrudPage> createState() => _NewsCrudPageState();
 }
 
-class _NewsCrudPageState extends State<NewsCrudPage> {
+class _NewsCrudPageState extends State<NewsCrudPage> with SafeSetState {
   List<News> _news = [];
   List<News> _filteredNews = [];
   bool _isLoading = true;
@@ -190,22 +191,6 @@ class _NewsCrudPageState extends State<NewsCrudPage> {
     }
   }
 
-  Future<void> _openUrl(String url) async {
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Não foi possível abrir o link'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -296,7 +281,8 @@ class _NewsCrudPageState extends State<NewsCrudPage> {
                 : RefreshIndicator(
                     onRefresh: _loadNews,
                     child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      // Espaço para o último item não ficar atrás do botão.
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                       itemCount: _filteredNews.length,
                       itemBuilder: (context, index) {
                         final news = _filteredNews[index];
@@ -410,8 +396,10 @@ class _NewsCrudPageState extends State<NewsCrudPage> {
                                             news.sourceUrl!.isNotEmpty) ...[
                                           const SizedBox(width: 16),
                                           InkWell(
-                                            onTap: () =>
-                                                _openUrl(news.sourceUrl!),
+                                            onTap: () => openLink(
+                                              context,
+                                              news.sourceUrl!,
+                                            ),
                                             child: Row(
                                               children: [
                                                 Icon(
@@ -498,7 +486,7 @@ class _NewsFormDialog extends StatefulWidget {
   State<_NewsFormDialog> createState() => _NewsFormDialogState();
 }
 
-class _NewsFormDialogState extends State<_NewsFormDialog> {
+class _NewsFormDialogState extends State<_NewsFormDialog> with SafeSetState {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _titleController;
   late TextEditingController _summaryController;

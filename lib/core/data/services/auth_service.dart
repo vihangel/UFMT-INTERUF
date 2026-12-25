@@ -1,11 +1,32 @@
 // auth_service.dart
 import 'package:flutter/foundation.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
   final SupabaseClient _c;
 
   AuthService(this._c);
+
+  /// Endereço para onde os e-mails de acesso trazem a pessoa de volta.
+  ///
+  /// Os apps só abrem links com este endereço: ele precisa ser igual ao do
+  /// AndroidManifest.xml e do Info.plist, e estar liberado no Supabase
+  /// (Authentication > URL Configuration > Redirect URLs).
+  static const String mobileRedirectUrl = 'interufmt://auth-callback';
+
+  static String get emailRedirectUrl =>
+      kIsWeb ? '${Uri.base.origin}/auth/callback' : mobileRedirectUrl;
+
+  bool _passwordLogin = false;
+
+  /// Diz, uma única vez, se o login que acabou de acontecer foi com senha.
+  /// Nesse caso a tela de login já cuida da navegação.
+  bool takePasswordLogin() {
+    final value = _passwordLogin;
+    _passwordLogin = false;
+    return value;
+  }
 
   /// List of allowed email domains (add your restrictions here)
   /// Example: ['ufmt.br', 'gmail.com']
@@ -46,47 +67,32 @@ class AuthService {
         metadata?['picture'] as String?;
   }
 
-  /// Get user role from roles table
-  /// Returns 'user', 'moderator', or 'admin'
-  /// Returns null if not authenticated or role not found
-  Future<String?> getUserRole() async {
+  /// Papel da pessoa logada: 'user', 'moderator' ou 'admin'.
+  ///
+  /// Lança erro se a consulta falhar, para quem chama não confundir falta de
+  /// internet com falta de permissão.
+  Future<String> getUserRole() async {
     final user = currentUser;
-    if (user == null) return null;
+    if (user == null) return 'user';
 
-    try {
-      final response = await _c
-          .from('roles')
-          .select('role')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-      if (response == null) {
-        return 'user'; // Default role if not found in roles table
-      }
-
-      return response['role'] as String?;
-    } catch (e) {
-      debugPrint('Error fetching user role: $e');
-      return 'user'; // Default to user on error
-    }
+    final response = await _c
+        .from('roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .maybeSingle();
+    return response?['role'] as String? ?? 'user';
   }
 
-  /// Check if user is admin
-  Future<bool> isAdmin() async {
-    final role = await getUserRole();
-    return role == 'admin';
-  }
+  static bool canManage(String? role) => role == 'admin' || role == 'moderator';
 
-  /// Check if user is moderator
-  Future<bool> isModerator() async {
-    final role = await getUserRole();
-    return role == 'moderator';
-  }
-
-  /// Check if user is admin or moderator
+  /// Decide se o atalho do painel aparece; na dúvida, fica escondido.
   Future<bool> isAdminOrModerator() async {
-    final role = await getUserRole();
-    return role == 'admin' || role == 'moderator';
+    try {
+      return canManage(await getUserRole());
+    } catch (e) {
+      debugPrint('Falha ao consultar o papel do usuário: $e');
+      return false;
+    }
   }
 
   /// Validate if email domain is allowed
@@ -121,34 +127,28 @@ class AuthService {
   }) async {
     // Validate email format
     if (!_isValidEmail(email)) {
-      throw AuthException('Por favor, insira um email válido');
+      throw UserAuthException('Por favor, insira um email válido');
     }
 
     // Check if email domain is allowed
     if (!isEmailDomainAllowed(email)) {
       final domainsText = allowedDomains.map((d) => '@$d').join(', ');
-      throw AuthException(
+      throw UserAuthException(
         'Email não permitido.\n'
         'Apenas emails dos domínios: $domainsText são aceitos.',
       );
     }
 
     try {
-      // For web, use the current window location origin
-      // For mobile, use the deep link scheme
-      final redirectUrl = kIsWeb
-          ? '${Uri.base.origin}/auth/callback'
-          : 'interufmt://auth-callback';
-
       return await _c.auth.signUp(
         email: email,
         password: password,
-        emailRedirectTo: redirectUrl,
+        emailRedirectTo: emailRedirectUrl,
         data: {'full_name': ?fullName, 'avatar_url': ?avatarUrl},
       );
     } on AuthException catch (error) {
       if (error.message.contains('already registered')) {
-        throw AuthException('Este email já está cadastrado');
+        throw UserAuthException('Este email já está cadastrado');
       }
       rethrow;
     }
@@ -158,23 +158,25 @@ class AuthService {
   Future<AuthResponse> signInWithPassword(String email, String password) async {
     // Validate email format
     if (!_isValidEmail(email)) {
-      throw AuthException('Por favor, insira um email válido');
+      throw UserAuthException('Por favor, insira um email válido');
     }
 
     // Check if email domain is allowed
     if (!isEmailDomainAllowed(email)) {
       final domainsText = allowedDomains.map((d) => '@$d').join(', ');
-      throw AuthException(
+      throw UserAuthException(
         'Email não permitido.\n'
         'Apenas emails dos domínios: $domainsText são aceitos.',
       );
     }
 
+    _passwordLogin = true;
     try {
       return await _c.auth.signInWithPassword(email: email, password: password);
     } on AuthException catch (error) {
+      _passwordLogin = false;
       if (error.message.contains('Invalid login credentials')) {
-        throw AuthException('Email ou senha incorretos');
+        throw UserAuthException('Email ou senha incorretos');
       }
       rethrow;
     }
@@ -185,42 +187,22 @@ class AuthService {
   Future<void> signInWithMagicLink(String email) async {
     // Validate email format
     if (!_isValidEmail(email)) {
-      throw AuthException('Por favor, insira um email válido');
+      throw UserAuthException('Por favor, insira um email válido');
     }
 
     // Check if email domain is allowed
     if (!isEmailDomainAllowed(email)) {
       final domainsText = allowedDomains.map((d) => '@$d').join(', ');
-      throw AuthException(
+      throw UserAuthException(
         'Email não permitido.\n'
         'Apenas emails dos domínios: $domainsText são aceitos.',
       );
     }
 
-    try {
-      // For web, use the current window location origin
-      // For mobile, use the deep link scheme
-      final redirectUrl = kIsWeb
-          ? '${Uri.base.origin}/auth/callback'
-          : 'interufmt://auth-callback';
-
-      await _c.auth.signInWithOtp(email: email, emailRedirectTo: redirectUrl);
-    } on AuthException {
-      rethrow;
-    }
-  }
-
-  /// Verify OTP code sent to email
-  Future<AuthResponse> verifyEmailOtp(String email, String token) async {
-    try {
-      return await _c.auth.verifyOTP(
-        type: OtpType.email,
-        email: email,
-        token: token,
-      );
-    } on AuthException {
-      rethrow;
-    }
+    await _c.auth.signInWithOtp(
+      email: email,
+      emailRedirectTo: emailRedirectUrl,
+    );
   }
 
   /// Sign out
@@ -237,31 +219,13 @@ class AuthService {
     }
   }
 
-  // Recuperação por link (recomendado p/ mobile)
-  Future<void> sendPasswordResetEmail(String email, {String? redirectTo}) {
-    // For web, use the current window location origin
-    // For mobile, use the deep link scheme
-    final defaultRedirectUrl = kIsWeb
-        ? '${Uri.base.origin}/auth/callback'
-        : 'interufmt://reset';
-
-    return _c.auth.resetPasswordForEmail(
-      email,
-      redirectTo: redirectTo ?? defaultRedirectUrl,
-    );
+  /// Envia o link para criar uma nova senha.
+  Future<void> sendPasswordResetEmail(String email) {
+    return _c.auth.resetPasswordForEmail(email, redirectTo: emailRedirectUrl);
   }
 
-  // Depois do deep link de recovery:
+  /// Troca a senha de quem está logado (inclusive pelo link de recuperação).
   Future<void> updatePassword(String newPassword) {
     return _c.auth.updateUser(UserAttributes(password: newPassword));
-  }
-
-  // Se quiser fluxo com código (OTP) em vez de link:
-  Future<void> verifyRecoveryOtp(String email, String token) {
-    return _c.auth.verifyOTP(
-      type: OtpType.recovery,
-      email: email,
-      token: token,
-    );
   }
 }

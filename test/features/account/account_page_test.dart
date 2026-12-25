@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:interufmt/core/data/services/auth_service.dart';
 import 'package:interufmt/core/theme/app_theme.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
 import 'package:interufmt/features/escolha_atletica_page.dart';
 import 'package:interufmt/features/users/account/account_page.dart';
 import 'package:provider/provider.dart';
@@ -26,7 +27,7 @@ class FakeAuthService implements AuthService {
 
   @override
   Future<void> signInWithMagicLink(String email) async {
-    if (failures-- > 0) throw const AuthException('Email não permitido.');
+    if (failures-- > 0) throw const UserAuthException('Email não permitido.');
     links.add(email);
   }
 

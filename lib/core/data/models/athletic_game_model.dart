@@ -125,7 +125,8 @@ class AthleticGame {
 
   // ===== Helpers / Getters =====
 
-  bool get isTwoTeamGame => teamAId != null && teamBId != null;
+  // Vale também com só um time definido: o outro aparece como escudo cinza.
+  bool get isTwoTeamGame => teamAId != null || teamBId != null;
 
   bool get isMultiTeamGame =>
       athleticsStandings != null &&

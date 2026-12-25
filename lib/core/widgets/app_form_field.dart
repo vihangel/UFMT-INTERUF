@@ -64,6 +64,7 @@ class _AppFormFieldState extends State<AppFormField> {
                 : null,
             suffixIcon: widget.isPassword
                 ? IconButton(
+                    tooltip: _obscureText ? 'Mostrar senha' : 'Ocultar senha',
                     icon: Icon(
                       _obscureText ? Icons.visibility_off : Icons.visibility,
                       color: AppColors.primary,

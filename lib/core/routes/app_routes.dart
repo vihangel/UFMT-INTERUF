@@ -6,7 +6,6 @@ import 'package:interufmt/features/admin/athletes_crud_page.dart';
 import 'package:interufmt/features/admin/athletics_crud_page.dart';
 import 'package:interufmt/features/admin/auth/admin_login_page.dart';
 import 'package:interufmt/features/admin/games_crud_page.dart';
-import 'package:interufmt/features/admin/home/admin_home_page.dart';
 import 'package:interufmt/features/admin/modalities_crud_page.dart';
 import 'package:interufmt/features/admin/news_crud_page.dart';
 import 'package:interufmt/features/admin/venues_crud_page.dart';
@@ -191,32 +190,20 @@ class AppRoutes {
           path: '/admin/login',
           builder: (context, state) => const AdminLoginPage(),
         ),
-        GoRoute(
-          name: AdminHomePage.routename,
-          path: '/admin/home',
-          builder: (context, state) => const AdminHomePage(),
-        ),
       ],
       redirect: (BuildContext context, GoRouterState state) {
-        final isAdminLoggedIn = authViewModel.currentAdmin != null;
-        final isAdminRoute = state.matchedLocation.startsWith('/admin');
-        final isAdminLogin = state.matchedLocation == '/admin/login';
-
-        // // Se estiver rodando na web e for a rota inicial ('/'), redireciona para o painel admin
-        // if (kIsWeb &&
-        //     state.matchedLocation == initialLocation &&
-        //     (initialLocation == '/' || initialLocation.isEmpty)) {
-        //   return '/admin-panel';
-        // }
-
-        // Se for rota admin e não estiver logado como admin, redireciona para login admin
-        if (isAdminRoute && !isAdminLoggedIn && !isAdminLogin) {
-          return '/admin/login';
+        // Quem abriu o link de recuperação define a senha antes de seguir.
+        final isUpdatePassword = state.matchedLocation == '/update-password';
+        if (authViewModel.isRecoveringPassword) {
+          return isUpdatePassword ? null : '/update-password';
         }
 
-        // Se já estiver logado como admin e tentar acessar login admin, redireciona para home admin
-        if (isAdminLoggedIn && isAdminLogin) {
-          return '/admin/home';
+        // O painel confere sozinho se a pessoa é administradora.
+        final isLoggedIn = authViewModel.currentUser != null;
+        final isAdminRoute = state.matchedLocation.startsWith('/admin');
+        final isAdminLogin = state.matchedLocation == '/admin/login';
+        if (isAdminRoute && !isAdminLogin && !isLoggedIn) {
+          return '/admin/login';
         }
 
         // Usuário comum não precisa estar logado para acessar rotas públicas

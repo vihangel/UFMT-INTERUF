@@ -12,11 +12,13 @@ class TournamentGameDetail {
   final String phase;
   final String? venueName;
   final String? teamAId;
+  @JsonKey(defaultValue: 'A definir')
   final String teamAName;
-  final String teamALogo;
+  final String? teamALogo;
   final String? teamBId;
+  @JsonKey(defaultValue: 'A definir')
   final String teamBName;
-  final String teamBLogo;
+  final String? teamBLogo;
   final int scoreA;
   final int scoreB;
 
@@ -29,10 +31,10 @@ class TournamentGameDetail {
     this.venueName,
     this.teamAId,
     required this.teamAName,
-    required this.teamALogo,
+    this.teamALogo,
     this.teamBId,
     required this.teamBName,
-    required this.teamBLogo,
+    this.teamBLogo,
     required this.scoreA,
     required this.scoreB,
   });
@@ -55,9 +57,6 @@ class TournamentGameDetail {
         return status;
     }
   }
-
-  String get teamALogoPath => 'assets/images/$teamALogo';
-  String get teamBLogoPath => 'assets/images/$teamBLogo';
 
   String get formattedTime => DateFormat('HH:mm').format(startAt);
   String get formattedDate => DateFormat('dd/MM/yyyy').format(startAt);

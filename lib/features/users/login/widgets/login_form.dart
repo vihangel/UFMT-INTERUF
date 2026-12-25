@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:interufmt/core/utils/validators.dart';
 import 'package:interufmt/core/widgets/app_buttons.dart';
 import 'package:interufmt/core/widgets/app_form_field.dart';
 import 'package:interufmt/features/escolha_atletica_page.dart';
@@ -31,15 +32,7 @@ class LoginForm extends StatelessWidget {
             hintText: 'exemplo@email.com',
             keyboardType: TextInputType.emailAddress,
             onChanged: (v) => state.emailSetter = v,
-            validator: (v) {
-              if (v == null || v.trim().isEmpty) {
-                return 'Informe o e-mail';
-              }
-              if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(v.trim())) {
-                return 'E-mail inválido';
-              }
-              return null;
-            },
+            validator: validateEmail,
           ),
           const SizedBox(height: 16),
 
@@ -86,20 +79,19 @@ class LoginForm extends StatelessWidget {
             expand: true,
 
             onPressed: () async {
-              if (state.formKey.currentState?.validate() ?? false) {
-                final result = await state.login(state.email, state.password);
-                if (context.mounted) {
-                  switch (result) {
-                    case LoginResult.successHome:
-                      context.goNamed(HomePage.routename);
-                      break;
-                    case LoginResult.successChooseAthletic:
-                      context.goNamed(EscolhaAtleticaPage.routename);
-                      break;
-                    case LoginResult.failure:
-                      break;
+              final result = await state.login();
+              if (!context.mounted) return;
+              switch (result) {
+                case LoginResult.successHome:
+                  context.goNamed(HomePage.routename);
+                case LoginResult.successChooseAthletic:
+                  context.goNamed(EscolhaAtleticaPage.routename);
+                case LoginResult.failure:
+                  if (state.error != null) {
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(state.error!)));
                   }
-                }
               }
             },
           ),

@@ -6,7 +6,7 @@ import 'package:interufmt/core/utils/error_messages.dart';
 import 'package:interufmt/core/utils/safe_set_state.dart';
 import 'package:interufmt/core/widgets/app_states.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:interufmt/core/utils/open_link.dart';
 
 import '../../../core/data/models/venues_model.dart';
 import '../../../core/data/repositories/venues_repository.dart';
@@ -53,26 +53,11 @@ class VenuesPageState extends State<VenuesPage> with SafeSetState {
     }
   }
 
-  Future<void> _openMap(Venue venue) async {
-    final uri = Uri.https('www.google.com', '/maps/search/', {
-      'api': '1',
-      'query': '${venue.lat},${venue.lng}',
-    });
-
-    // Não usa canLaunchUrl: no Android 11+ ele devolve false para links https
-    // quando o manifesto não declara <queries>, e o mapa nunca abria.
-    var opened = false;
-    try {
-      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
-      opened = false;
-    }
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não foi possível abrir o mapa')),
-      );
-    }
-  }
+  Future<void> _openMap(Venue venue) => openLink(
+    context,
+    'https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}',
+    failureMessage: 'Não foi possível abrir o mapa.',
+  );
 
   @override
   Widget build(BuildContext context) {

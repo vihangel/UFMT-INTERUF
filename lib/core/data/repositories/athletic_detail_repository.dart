@@ -100,15 +100,6 @@ class AthleticDetailRepository {
     }
   }
 
-  /// Get available dates for the series
-  List<String> getSeriesDates(String series) {
-    if (series == 'A') {
-      return ['2025-10-31', '2025-11-01', '2025-11-02'];
-    } else {
-      return ['2025-11-14', '2025-11-15', '2025-11-16'];
-    }
-  }
-
   /// Get distinct dates for games of a specific athletic
   Future<List<DateTime>> getDistinctDatesForAthletic(String athleticId) async {
     try {

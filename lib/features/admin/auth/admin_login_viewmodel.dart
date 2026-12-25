@@ -1,16 +1,11 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:interufmt/core/data/repositories/auth_repository.dart';
 import 'package:interufmt/core/data/services/auth_service.dart';
-import 'package:interufmt/features/admin/home/admin_home_page.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
 
 class AdminLoginViewModel extends ChangeNotifier {
-  final AuthRepository _authRepo = AuthRepository(
-    AuthService(Supabase.instance.client),
-  );
+  final AuthService _auth;
+
+  AdminLoginViewModel(this._auth);
 
   final formKey = GlobalKey<FormState>();
   final emailController = TextEditingController();
@@ -19,69 +14,48 @@ class AdminLoginViewModel extends ChangeNotifier {
   bool _loading = false;
   bool get loading => _loading;
 
-  String? _errorMessage;
-  String? get errorMessage => _errorMessage;
+  /// Quem já entrou com permissão não precisa entrar de novo.
+  Future<bool> hasAccess() => _auth.isAdminOrModerator();
 
-  void _setLoading(bool value) {
-    _loading = value;
-    notifyListeners();
-  }
-
-  void _setErrorMessage(String? message) {
-    log('Error message set: $message');
-    _errorMessage = message;
-    notifyListeners();
-    _errorMessage = null;
-    notifyListeners();
-  }
-
-  Future<void> login(BuildContext context) async {
-    if (!(formKey.currentState?.validate() ?? false)) {
-      return;
-    }
-
+  /// Devolve null se a pessoa entrou e pode usar o painel, ou a mensagem de
+  /// erro.
+  Future<String?> login() async {
     _setLoading(true);
-
     try {
-      await _authRepo.signInWithPassword(
+      await _auth.signInWithPassword(
         emailController.text.trim(),
-        passwordController.text.trim(),
+        passwordController.text,
       );
+      if (AuthService.canManage(await _auth.getUserRole())) return null;
 
-      final user = Supabase.instance.client.auth.currentUser;
-      if (user == null) {
-        throw const AuthException('User not found after login.');
-      }
-
-      final response = await Supabase.instance.client
-          .from('roles')
-          .select('role')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-      final role = response?['role'];
-
-      if (role == 'admin') {
-        if (context.mounted) {
-          context.goNamed(AdminHomePage.routename);
-        }
-      } else {
-        await _authRepo.signOut();
-        _setErrorMessage('Access denied. You are not an administrator.');
-      }
-    } on AuthException catch (e) {
-      await _authRepo.signOut();
-      _setErrorMessage(e.message);
-    } catch (e) {
-      await _authRepo.signOut();
-      _setErrorMessage('An unexpected error occurred: $e');
+      await _signOut();
+      return 'Esta conta não tem acesso ao painel.';
+    } catch (error) {
+      if (_auth.isAuthenticated) await _signOut();
+      return friendlyErrorMessage(error, action: 'entrar');
     } finally {
       _setLoading(false);
     }
   }
 
+  Future<void> _signOut() async {
+    try {
+      await _auth.signOut();
+    } catch (error) {
+      debugPrint('Falha ao sair da conta: $error');
+    }
+  }
+
+  bool _disposed = false;
+
+  void _setLoading(bool value) {
+    _loading = value;
+    if (!_disposed) notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     emailController.dispose();
     passwordController.dispose();
     super.dispose();

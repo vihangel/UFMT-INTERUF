@@ -17,8 +17,10 @@ import 'core/data/services/local_storage_service.dart';
 import 'core/di/app_module.dart';
 import 'core/routes/app_routes.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/session_listener.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 Future<void> main() async {
   configureUrlStrategy();
@@ -62,44 +64,45 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  late GoRouter appRoutes;
-  bool _isShowingBranding = true; // 1. Controla o estado
+  GoRouter? _router;
+  late final Timer _brandingTimer;
 
   @override
   void initState() {
     super.initState();
-
-    // 2. Inicia o timer de 3 segundos
-    Timer(const Duration(seconds: 3), () {
-      // 3. Após 3s, inicializa o GoRouter...
-      appRoutes = AppRoutes.getRouter(
-        context,
-        navigatorKey,
-        widget.initialRoute,
-      );
-
-      // 4. ...e manda o build() reconstruir, agora mostrando o app principal
-      if (mounted) {
-        setState(() {
-          _isShowingBranding = false;
-        });
-      }
+    _brandingTimer = Timer(const Duration(seconds: 3), () {
+      setState(() {
+        _router = AppRoutes.getRouter(
+          context,
+          navigatorKey,
+          widget.initialRoute,
+        );
+      });
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    // 5. Lógica de exibição
-    if (_isShowingBranding) {
-      // Se ainda estivermos no tempo da branding, mostre a tela
-      return const BrandingScreen();
-    }
+  void dispose() {
+    _brandingTimer.cancel();
+    _router?.dispose();
+    super.dispose();
+  }
 
-    // 6. Quando o tempo acabar, mostre seu app principal com GoRouter
+  @override
+  Widget build(BuildContext context) {
+    final router = _router;
+    if (router == null) return const BrandingScreen();
+
     return MaterialApp.router(
+      scaffoldMessengerKey: _messengerKey,
+      builder: (context, child) => SessionListener(
+        router: router,
+        messengerKey: _messengerKey,
+        child: child!,
+      ),
       title: 'InterUFMT',
       theme: AppTheme.theme,
-      routerConfig: appRoutes,
+      routerConfig: router,
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

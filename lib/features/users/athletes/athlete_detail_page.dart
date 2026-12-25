@@ -169,10 +169,15 @@ class AthleteDetailPageState extends State<AthleteDetailPage>
                 _buildInfoRow('Nome', _athleteDetail!.fullName),
                 const SizedBox(height: 12),
                 _buildInfoRow('Camisa', '${_athleteDetail!.shirtNumber}'),
-                const SizedBox(height: 12),
-                _buildInfoRow('Idade', '${_athleteDetail!.age} anos'),
-                const SizedBox(height: 12),
-                _buildInfoRow('Curso', _athleteDetail!.course),
+                // Muitos cadastros não têm idade nem curso.
+                if (_athleteDetail!.age > 0) ...[
+                  const SizedBox(height: 12),
+                  _buildInfoRow('Idade', '${_athleteDetail!.age} anos'),
+                ],
+                if (_athleteDetail!.course.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _buildInfoRow('Curso', _athleteDetail!.course),
+                ],
               ],
             ),
           ],
@@ -205,6 +210,7 @@ class AthleteDetailPageState extends State<AthleteDetailPage>
   Widget _buildStatisticsSection() {
     return Card(
       child: Container(
+        width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,6 +227,7 @@ class AthleteDetailPageState extends State<AthleteDetailPage>
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Icon(
                       Icons.bar_chart,
@@ -230,6 +237,7 @@ class AthleteDetailPageState extends State<AthleteDetailPage>
                     const SizedBox(height: 16),
                     Text(
                       'Sem estatísticas registradas',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: AppColors.secondaryText.withValues(alpha: 0.7),
                         fontSize: 16,

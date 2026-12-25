@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:interufmt/core/theme/app_colors.dart';
 import 'package:interufmt/core/theme/app_icons.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:interufmt/core/utils/open_link.dart';
 
 class SectionsSocialMediaWidget extends StatelessWidget {
   const SectionsSocialMediaWidget({super.key});
@@ -67,7 +67,7 @@ class _SocialMediaButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => _launchURL(url),
+      onTap: () => openLink(context, url),
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: 10),
         child: Column(
@@ -79,10 +79,5 @@ class _SocialMediaButton extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  static Future<void> _launchURL(String url) async {
-    final Uri uri = Uri.parse(url);
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 }

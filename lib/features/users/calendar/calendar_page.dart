@@ -106,19 +106,24 @@ class CalendarPageState extends State<CalendarPage>
 
       if (mounted) {
         setState(() {
-          _currentGames[series] = games;
+          // Ignora a resposta de uma data que já não é a escolhida.
+          if (date == _selectedDate(series)) _currentGames[series] = games;
         });
       }
     } catch (error) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = friendlyErrorMessage(error, action: 'carregar jogos');
-        });
-      }
+      if (date != _selectedDate(series)) return;
+      setState(() {
+        _errorMessage = friendlyErrorMessage(error, action: 'carregar jogos');
+      });
     } finally {
-      setState(() => _loadingGames.remove(series));
+      if (date == _selectedDate(series)) {
+        setState(() => _loadingGames.remove(series));
+      }
     }
   }
+
+  DateTime? _selectedDate(String series) =>
+      series == 'A' ? _selectedDateA : _selectedDateB;
 
   @override
   void dispose() {
@@ -167,7 +172,7 @@ class CalendarPageState extends State<CalendarPage>
 
   Widget _buildSeriesContent(String series) {
     final availableDates = _availableDates[series]!;
-    final selectedDate = series == 'A' ? _selectedDateA : _selectedDateB;
+    final selectedDate = _selectedDate(series);
     final games = _currentGames[series]!;
 
     if (availableDates.isEmpty) {
@@ -213,6 +218,7 @@ class CalendarPageState extends State<CalendarPage>
                         } else {
                           _selectedDateB = newDate;
                         }
+                        _currentGames[series] = [];
                       });
                       _loadGamesForDate(series, newDate);
                     }
@@ -244,7 +250,7 @@ class CalendarPageState extends State<CalendarPage>
     return RefreshIndicator(
       onRefresh: () async {
         final series = _seriesTabController.index == 0 ? 'A' : 'B';
-        final selectedDate = series == 'A' ? _selectedDateA : _selectedDateB;
+        final selectedDate = _selectedDate(series);
         if (selectedDate != null) {
           await _loadGamesForDate(series, selectedDate);
         }
