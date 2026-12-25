@@ -205,6 +205,7 @@ class AthleticDetailPageState extends State<AthleticDetailPage>
     if (_athleticDetail == null) return const SizedBox.shrink();
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(24),
       color: Colors.white,
       child: Column(

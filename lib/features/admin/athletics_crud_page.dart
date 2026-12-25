@@ -268,7 +268,8 @@ class _AthleticsCrudPageState extends State<AthleticsCrudPage>
                 : RefreshIndicator(
                     onRefresh: _loadAthletics,
                     child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      // Espaço para o último item não ficar atrás do botão.
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                       itemCount: _filteredAthletics.length,
                       itemBuilder: (context, index) {
                         final athletic = _filteredAthletics[index];

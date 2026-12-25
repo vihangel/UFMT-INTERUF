@@ -86,13 +86,13 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
           .from('athletics')
           .select('id, nickname, name, logo_url, series')
           .eq('series', 'A')
-          .order('nickname');
+          .order('nickname', ascending: true);
 
       final serieBResponse = await Supabase.instance.client
           .from('athletics')
           .select('id, nickname, name, logo_url, series')
           .eq('series', 'B')
-          .order('nickname');
+          .order('nickname', ascending: true);
 
       setState(() {
         _serieA = List<Map<String, dynamic>>.from(serieAResponse);
@@ -591,6 +591,7 @@ class _EmailLoginDialogState extends State<_EmailLoginDialog> {
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
               validator: validateEmail,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 labelText: 'E-mail',

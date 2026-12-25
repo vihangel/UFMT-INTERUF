@@ -299,7 +299,8 @@ class _VenuesCrudPageState extends State<VenuesCrudPage> with SafeSetState {
 
   Widget _buildVenuesList() {
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      // Espaço para o último item não ficar atrás do botão.
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       itemCount: _filteredVenues.length,
       itemBuilder: (context, index) {
         final venue = _filteredVenues[index];

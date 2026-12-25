@@ -420,7 +420,8 @@ class _GamesCrudPageState extends State<GamesCrudPage> with SafeSetState {
                 : RefreshIndicator(
                     onRefresh: _loadData,
                     child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      // Espaço para o último item não ficar atrás do botão.
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                       itemCount: _filteredGames.length,
                       itemBuilder: (context, index) {
                         final game = _filteredGames[index];
@@ -1094,7 +1095,6 @@ class _GameFormDialogState extends State<_GameFormDialog> with SafeSetState {
                               decoration: const InputDecoration(
                                 labelText: 'Série *',
                                 border: OutlineInputBorder(),
-                                prefixIcon: Icon(Icons.category),
                                 isDense: true,
                                 contentPadding: EdgeInsets.symmetric(
                                   horizontal: 12,
@@ -1134,12 +1134,12 @@ class _GameFormDialogState extends State<_GameFormDialog> with SafeSetState {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
+                            flex: 2,
                             child: DropdownButtonFormField<String>(
                               initialValue: _selectedStatus,
                               decoration: const InputDecoration(
                                 labelText: 'Status *',
                                 border: OutlineInputBorder(),
-                                prefixIcon: Icon(Icons.info),
                                 isDense: true,
                                 contentPadding: EdgeInsets.symmetric(
                                   horizontal: 12,
@@ -1248,9 +1248,8 @@ class _GameFormDialogState extends State<_GameFormDialog> with SafeSetState {
                               child: TextFormField(
                                 controller: _scoreAController,
                                 decoration: const InputDecoration(
-                                  labelText: 'Pontuação Time A',
+                                  labelText: 'Pontos A',
                                   border: OutlineInputBorder(),
-                                  prefixIcon: Icon(Icons.sports_score),
                                   isDense: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -1277,9 +1276,8 @@ class _GameFormDialogState extends State<_GameFormDialog> with SafeSetState {
                               child: TextFormField(
                                 controller: _scoreBController,
                                 decoration: const InputDecoration(
-                                  labelText: 'Pontuação Time B',
+                                  labelText: 'Pontos B',
                                   border: OutlineInputBorder(),
-                                  prefixIcon: Icon(Icons.sports_score),
                                   isDense: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     horizontal: 12,

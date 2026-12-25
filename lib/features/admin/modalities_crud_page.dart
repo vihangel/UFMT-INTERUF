@@ -274,7 +274,8 @@ class _ModalitiesCrudPageState extends State<ModalitiesCrudPage>
                 : RefreshIndicator(
                     onRefresh: _loadModalities,
                     child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      // Espaço para o último item não ficar atrás do botão.
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                       itemCount: _filteredModalities.length,
                       itemBuilder: (context, index) {
                         final modality = _filteredModalities[index];

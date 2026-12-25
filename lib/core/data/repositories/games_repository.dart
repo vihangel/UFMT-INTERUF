@@ -259,7 +259,7 @@ class GamesRepository {
             )
           ''')
           .eq('game_id', gameId)
-          .order('shirt_number');
+          .order('shirt_number', ascending: true);
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {
@@ -315,7 +315,7 @@ class GamesRepository {
             )
           ''')
           .eq('game_id', gameId)
-          .order('stat_code');
+          .order('stat_code', ascending: true);
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {
@@ -361,7 +361,7 @@ class GamesRepository {
           ''')
           .eq('game_id', gameId)
           .eq('athlete_id', athleteId)
-          .order('stat_code');
+          .order('stat_code', ascending: true);
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {
@@ -394,7 +394,7 @@ class GamesRepository {
       final response = await _client
           .from('stat_definitions')
           .select()
-          .order('sort_order');
+          .order('sort_order', ascending: true);
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {
@@ -411,7 +411,7 @@ class GamesRepository {
           .from('athletics')
           .select('id, name, nickname, logo_url')
           .inFilter('id', athleticIds)
-          .order('name');
+          .order('name', ascending: true);
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {

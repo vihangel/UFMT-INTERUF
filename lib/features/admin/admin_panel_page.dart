@@ -166,8 +166,9 @@ class _AdminPanelPageState extends State<AdminPanelPage> with SafeSetState {
             const SizedBox(height: 24),
 
             // Grid of CRUD cards
-            GridView.count(
-              crossAxisCount: 2,
+            GridView.extent(
+              // Dois cartões por linha no celular, mais em telas largas.
+              maxCrossAxisExtent: 240,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 16,

@@ -15,7 +15,7 @@ class VenuesRepository {
       final response = await _client
           .from('venues')
           .select('id, name, address, lat, lng, created_at, updated_at')
-          .order('name');
+          .order('name', ascending: true);
 
       if (response.isEmpty) {
         return [];
@@ -37,7 +37,7 @@ class VenuesRepository {
           .select('id, name, address, lat, lng, created_at, updated_at')
           .not('lat', 'is', null)
           .not('lng', 'is', null)
-          .order('name');
+          .order('name', ascending: true);
 
       if (response.isEmpty) {
         return [];
@@ -58,7 +58,7 @@ class VenuesRepository {
           .from('venues')
           .select('id, name, address, lat, lng, created_at, updated_at')
           .or('lat.is.null,lng.is.null')
-          .order('name');
+          .order('name', ascending: true);
 
       if (response.isEmpty) {
         return [];
@@ -78,7 +78,7 @@ class VenuesRepository {
       final response = await _client
           .from('venues')
           .select('id, name, address, lat, lng, created_at, updated_at')
-          .order('name');
+          .order('name', ascending: true);
 
       if (response.isEmpty) {
         return [];

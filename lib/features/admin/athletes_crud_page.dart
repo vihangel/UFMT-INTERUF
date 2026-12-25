@@ -313,7 +313,8 @@ class _AthletesCrudPageState extends State<AthletesCrudPage> with SafeSetState {
                 : RefreshIndicator(
                     onRefresh: _loadData,
                     child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      // Espaço para o último item não ficar atrás do botão.
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                       itemCount: _filteredAthletes.length,
                       itemBuilder: (context, index) {
                         final athlete = _filteredAthletes[index];

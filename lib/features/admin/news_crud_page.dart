@@ -281,7 +281,8 @@ class _NewsCrudPageState extends State<NewsCrudPage> with SafeSetState {
                 : RefreshIndicator(
                     onRefresh: _loadNews,
                     child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      // Espaço para o último item não ficar atrás do botão.
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                       itemCount: _filteredNews.length,
                       itemBuilder: (context, index) {
                         final news = _filteredNews[index];

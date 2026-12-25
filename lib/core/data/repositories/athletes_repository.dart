@@ -21,7 +21,7 @@ class AthletesRepository {
               series
             )
           ''')
-          .order('full_name');
+          .order('full_name', ascending: true);
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {
@@ -38,7 +38,7 @@ class AthletesRepository {
           .from('athletes')
           .select()
           .eq('athletic_id', athleticId)
-          .order('full_name');
+          .order('full_name', ascending: true);
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {
