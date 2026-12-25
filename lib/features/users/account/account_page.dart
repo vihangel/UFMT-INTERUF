@@ -10,7 +10,6 @@ import 'package:interufmt/core/widgets/home_back_button.dart';
 import 'package:interufmt/features/escolha_atletica_page.dart';
 import 'package:interufmt/features/users/login/login_page.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import 'package:url_launcher/url_launcher.dart';
 
 /// Conta de quem usa o app: sair, excluir a conta e ler a política.
@@ -333,9 +332,7 @@ class _SignInCardState extends State<_SignInCard> {
     try {
       await widget.auth.signInWithMagicLink(email);
     } catch (e) {
-      error = e is AuthException && !isConnectionError(e)
-          ? e.message
-          : friendlyErrorMessage(e, action: 'enviar o link');
+      error = friendlyErrorMessage(e, action: 'enviar o link');
     }
     if (!mounted) return;
     setState(() {

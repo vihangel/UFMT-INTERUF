@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:interufmt/core/data/services/auth_service.dart';
-import 'package:interufmt/core/data/services/profile_service.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:interufmt/core/utils/error_messages.dart';
 
 class SignUpViewModel extends ChangeNotifier {
   final AuthService _auth;
-  final ProfileService _profiles;
 
   bool loading = false;
   String? error;
 
-  SignUpViewModel(this._auth, this._profiles);
+  SignUpViewModel(this._auth);
 
   Future<bool> signUp({
     required String email,
@@ -38,42 +36,20 @@ class SignUpViewModel extends ChangeNotifier {
       final needsConfirmation = res.session == null;
 
       return !needsConfirmation; // true => já logado, pode ir escolher atlética
-    } on AuthException catch (e) {
-      error = e.message;
+    } catch (e) {
+      error = friendlyErrorMessage(e, action: 'criar a conta');
       return false;
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
-  Future<void> chooseAthletic(String athleticId) async {
-    loading = true;
-    error = null;
-    notifyListeners();
-    try {
-      await _profiles.chooseAthletic(athleticId);
-    } catch (e) {
-      error = 'Falha ao salvar sua atlética';
-    } finally {
-      loading = false;
-      notifyListeners();
-    }
-  }
+  bool _disposed = false;
 
-  Future<void> onGoogleSignIn() async {
-    loading = true;
-    error = "Google Sign-In foi removido. Use autenticação por email.";
-    notifyListeners();
-    loading = false;
-    notifyListeners();
-  }
-
-  Future<void> onAppleSignIn() async {
-    loading = true;
-    error = "Apple Sign-In foi removido. Use autenticação por email.";
-    notifyListeners();
-    loading = false;
-    notifyListeners();
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

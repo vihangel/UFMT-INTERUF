@@ -40,6 +40,8 @@ class AppModule {
 
       // ViewModel depends on the repository
       ChangeNotifierProvider<AuthViewModel>(
+        // Ouve o login desde a abertura, para não perder o link do e-mail.
+        lazy: false,
         create: (ctx) => AuthViewModel(ctx.read<AuthRepository>()),
       ),
       ChangeNotifierProvider<NewsViewModel>(

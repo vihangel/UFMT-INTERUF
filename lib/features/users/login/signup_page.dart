@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:interufmt/core/data/services/auth_service.dart';
-import 'package:interufmt/core/data/services/profile_service.dart';
 import 'package:interufmt/core/theme/app_styles.dart';
+import 'package:interufmt/core/utils/validators.dart';
 import 'package:interufmt/core/widgets/app_buttons.dart';
 import 'package:interufmt/core/widgets/app_form_field.dart';
 import 'package:interufmt/features/escolha_atletica_page.dart';
+import 'package:interufmt/features/users/login/login_page.dart';
 import 'package:interufmt/features/users/login/signup_viewmodel.dart';
 import 'package:provider/provider.dart';
 
@@ -25,19 +26,50 @@ class _SignUpPageState extends State<SignUpPage> {
   bool _termsAccepted = false;
 
   @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(SignUpViewModel vm) async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final signedIn = await vm.signUp(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+      acceptedTerms: _termsAccepted,
+    );
+    if (!mounted) return;
+    if (signedIn) {
+      context.goNamed(EscolhaAtleticaPage.routename);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          vm.error ?? 'Enviamos um link de confirmação para o seu e-mail.',
+        ),
+      ),
+    );
+    if (vm.error == null) _back();
+  }
+
+  void _back() =>
+      context.canPop() ? context.pop() : context.goNamed(LoginPage.routename);
+
+  @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => SignUpViewModel(
-        context.read<AuthService>(),
-        context.read<ProfileService>(),
-      ),
+      create: (_) => SignUpViewModel(context.read<AuthService>()),
       child: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: Scaffold(
           appBar: AppBar(
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
-              onPressed: () => context.pop(),
+              onPressed: _back,
             ),
           ),
           body: SafeArea(
@@ -79,17 +111,7 @@ class _SignUpPageState extends State<SignUpPage> {
                                       hintText: 'exemplo@email.com',
                                       controller: _emailController,
                                       keyboardType: TextInputType.emailAddress,
-                                      validator: (v) {
-                                        if (v == null || v.trim().isEmpty) {
-                                          return 'Informe o e-mail';
-                                        }
-                                        if (!RegExp(
-                                          r'^[^@]+@[^@]+\.[^@]+',
-                                        ).hasMatch(v.trim())) {
-                                          return 'E-mail inválido';
-                                        }
-                                        return null;
-                                      },
+                                      validator: validateEmail,
                                     ),
                                     const SizedBox(height: 16),
                                     AppFormField(
@@ -97,9 +119,7 @@ class _SignUpPageState extends State<SignUpPage> {
                                       hintText: 'Digite sua senha',
                                       controller: _passwordController,
                                       isPassword: true,
-                                      validator: (v) => (v == null || v.isEmpty)
-                                          ? 'Informe a senha'
-                                          : null,
+                                      validator: validateNewPassword,
                                     ),
                                     const SizedBox(height: 16),
                                     AppFormField(
@@ -142,33 +162,7 @@ class _SignUpPageState extends State<SignUpPage> {
                                       loading: vm.loading,
                                       expand: true,
 
-                                      onPressed: () async {
-                                        if (_formKey.currentState?.validate() ??
-                                            false) {
-                                          final ok = await vm.signUp(
-                                            email: _emailController.text.trim(),
-                                            password: _passwordController.text,
-                                            acceptedTerms: _termsAccepted,
-                                          );
-                                          if (ok && mounted) {
-                                            context.goNamed(
-                                              EscolhaAtleticaPage.routename,
-                                            );
-                                          } else if (vm.error == null &&
-                                              mounted) {
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'Enviamos um link de confirmação para o seu e-mail.',
-                                                ),
-                                              ),
-                                            );
-                                            context.pop();
-                                          }
-                                        }
-                                      },
+                                      onPressed: () => _submit(vm),
                                     ),
                                     const SizedBox(height: 20),
                                     Text(

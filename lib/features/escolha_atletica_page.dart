@@ -1,15 +1,18 @@
-import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:interufmt/core/theme/app_colors.dart';
 import 'package:interufmt/core/utils/error_messages.dart';
 import 'package:interufmt/core/utils/safe_set_state.dart';
+import 'package:interufmt/core/utils/validators.dart';
 import 'package:interufmt/core/widgets/app_states.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/data/services/auth_service.dart';
+import '../core/data/services/local_storage_service.dart';
+import '../core/services/pending_vote_store.dart';
 import '../core/services/voting_service.dart';
 
 class EscolhaAtleticaPage extends StatefulWidget {
@@ -34,8 +37,7 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
   bool _isLoading = true;
   String? _errorMessage;
   bool _isVoting = false;
-  bool _isAuthenticated = false;
-  StreamSubscription<AuthState>? _authSubscription;
+  final _pendingVote = PendingVoteStore();
 
   final Map<int, PageController> _tabPageControllers = {};
 
@@ -49,31 +51,9 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _votingService = VotingService(Supabase.instance.client);
-    _authService = AuthService(Supabase.instance.client);
+    _votingService = context.read<VotingService>();
+    _authService = context.read<AuthService>();
     _loadAthletics();
-
-    _isAuthenticated = _authService.isAuthenticated;
-    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((
-      data,
-    ) {
-      if (mounted) {
-        setState(() {
-          _isAuthenticated = data.session != null;
-        });
-
-        if (data.event == AuthChangeEvent.signedIn) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Login realizado com sucesso! Agora você pode votar.',
-              ),
-              backgroundColor: Colors.green,
-            ),
-          );
-        }
-      }
-    });
 
     _tabController.addListener(() {
       setState(() {
@@ -135,7 +115,6 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
   void dispose() {
     _tabController.dispose();
     _tabPageControllers.forEach((key, controller) => controller.dispose());
-    _authSubscription?.cancel();
     super.dispose();
   }
 
@@ -146,7 +125,7 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
     final athleticId = chosenAtletica['id'] as String;
 
     // Check if user is authenticated
-    if (!_isAuthenticated) {
+    if (!_authService.isAuthenticated) {
       // Show login dialog
       await _showLoginDialog(athleticId, chosenAtletica['nickname']!);
       return;
@@ -190,37 +169,29 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
   }
 
   Future<void> _handleEmailLogin(String athleticId, String nickname) async {
-    // Show email input dialog
-    final email = await _showEmailInputDialog();
-
-    if (email == null || email.isEmpty) {
-      return; // User cancelled
-    }
+    final series = _currentSeriesName;
+    final email = await showDialog<String>(
+      context: context,
+      builder: (_) => const _EmailLoginDialog(),
+    );
+    if (email == null) return;
 
     try {
-      // Send magic link
       await _authService.signInWithMagicLink(email);
-
-      if (mounted) {
-        // Show dialog informing user to check email
-        await _showWaitingForMagicLinkDialog(email);
-
-        // Save pending vote data to complete after authentication
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('pending_vote_athletic_id', athleticId);
-        await prefs.setString('pending_vote_nickname', nickname);
-
-        // Navigate to a waiting screen or stay on current page
-        // The auth state listener will handle the rest
-      }
+      // O link pode reabrir o app do zero: a escolha precisa estar guardada
+      // antes. Quem registra o voto é o SessionListener.
+      await _pendingVote.save((
+        athleticId: athleticId,
+        nickname: nickname,
+        series: series,
+      ));
+      if (mounted) await _showWaitingForMagicLinkDialog(email);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              error is AuthException
-                  ? error.message
-                  : friendlyErrorMessage(error, action: 'enviar o e-mail'),
+              friendlyErrorMessage(error, action: 'enviar o e-mail'),
             ),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
@@ -243,7 +214,7 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
                 Text('Um link de autenticação foi enviado para $email.'),
                 const SizedBox(height: 10),
                 const Text(
-                  'Clique no link para fazer login e registrar seu voto.',
+                  'Abra o link neste aparelho para entrar e registrar seu voto.',
                 ),
               ],
             ),
@@ -261,67 +232,17 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
     );
   }
 
-  Future<String?> _showEmailInputDialog() async {
-    final emailController = TextEditingController();
-
-    return showDialog<String>(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Entrar com Email'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Digite seu email. Enviaremos um link mágico para autenticação.',
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  hintText: 'seu@email.com',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              if (AuthService.allowedDomains.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Apenas emails dos domínios: ${AuthService.allowedDomains.map((d) => '@$d').join(', ')}',
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-              ],
-            ],
-          ),
-          actions: <Widget>[
-            TextButton(
-              child: const Text('Cancelar'),
-              onPressed: () {
-                Navigator.of(context).pop(null);
-              },
-            ),
-            ElevatedButton(
-              child: const Text('Enviar'),
-              onPressed: () {
-                Navigator.of(context).pop(emailController.text.trim());
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   Future<void> _savePreferenceWithoutVoting(
     String athleticId,
     String nickname,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('chosen_athletic_name', nickname);
-      await prefs.setString('chosen_athletic_id', athleticId);
-      await prefs.setString('chosen_athletic_series', _currentSeriesName);
+      await LocalStorageService().saveChosenAthletic(
+        id: athleticId,
+        name: nickname,
+        series: _currentSeriesName,
+      );
+      await _pendingVote.clear();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -362,14 +283,13 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
       await _votingService.vote(athleticId);
 
       // Save to local preferences
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('chosen_athletic_name', nickname);
-      await prefs.setString('chosen_athletic_id', athleticId);
-      await prefs.setString('chosen_athletic_series', _currentSeriesName);
+      await LocalStorageService().saveChosenAthletic(
+        id: athleticId,
+        name: nickname,
+        series: _currentSeriesName,
+      );
 
-      // Clear pending vote if exists
-      await prefs.remove('pending_vote_athletic_id');
-      await prefs.remove('pending_vote_nickname');
+      await _pendingVote.clear();
 
       // Show success message
       if (mounted) {
@@ -442,90 +362,99 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
       );
     }
 
+    final screen = MediaQuery.sizeOf(context);
+    // Em telas largas (tablet, celular deitado) a largura não serve de medida.
+    final carouselHeight = math
+        .min(screen.width * 0.7, screen.height * 0.45)
+        .clamp(140.0, 360.0);
+
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Escolha sua atlética',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-
-                    const SizedBox(height: 20),
-                    TabBar(
-                      controller: _tabController,
-                      tabs: const [
-                        Tab(text: 'Série A'),
-                        Tab(text: 'Série B'),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      height: MediaQuery.of(context).size.width * 0.7,
-                      child: TabBarView(
-                        controller: _tabController,
-                        children: [
-                          _buildCarousel(_serieA, 0),
-                          _buildCarousel(_serieB, 1),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    if (_currentSeries.isNotEmpty) ...[
-                      Text(
-                        _currentSeries[_currentPageIndex]['nickname']!,
-                        style: const TextStyle(
-                          fontSize: 20,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Escolha sua atlética',
+                        style: TextStyle(
+                          fontSize: 24,
                           fontWeight: FontWeight.bold,
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        _currentSeries[_currentPageIndex]['name'] ?? 'Sem nome',
-                        style: const TextStyle(fontSize: 16),
-                        textAlign: TextAlign.center,
+                      const SizedBox(height: 20),
+                      TabBar(
+                        controller: _tabController,
+                        tabs: const [
+                          Tab(text: 'Série A'),
+                          Tab(text: 'Série B'),
+                        ],
                       ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        height: carouselHeight,
+                        child: TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildCarousel(_serieA, 0),
+                            _buildCarousel(_serieB, 1),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (_currentSeries.isNotEmpty) ...[
+                        Text(
+                          _currentSeries[_currentPageIndex]['nickname']!,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          _currentSeries[_currentPageIndex]['name'] ??
+                              'Sem nome',
+                          style: const TextStyle(fontSize: 16),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ],
-                    const Spacer(),
-                    FilledButton(
-                      onPressed: _currentSeries.isNotEmpty && !_isVoting
-                          ? _saveAndNavigate
-                          : null,
-                      child: _isVoting
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
-                                ),
-                              ),
-                            )
-                          : const Text('Escolher'),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Você pode mudar depois. Sua escolha conta no Torcidômetro.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.secondaryText),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _currentSeries.isNotEmpty && !_isVoting
+                    ? _saveAndNavigate
+                    : null,
+                child: _isVoting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      )
+                    : const Text('Escolher'),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Você pode mudar depois. Sua escolha conta no Torcidômetro.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.secondaryText),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -613,6 +542,72 @@ class EscolhaAtleticaPageState extends State<EscolhaAtleticaPage>
           ),
         );
       },
+    );
+  }
+}
+
+class _EmailLoginDialog extends StatefulWidget {
+  const _EmailLoginDialog();
+
+  @override
+  State<_EmailLoginDialog> createState() => _EmailLoginDialogState();
+}
+
+class _EmailLoginDialogState extends State<_EmailLoginDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_formKey.currentState!.validate()) {
+      Navigator.of(context).pop(_controller.text.trim());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final domains = AuthService.allowedDomains.map((d) => '@$d').join(', ');
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Entrar com e-mail'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Digite seu e-mail. Enviaremos um link para você entrar, '
+              'sem precisar de senha.',
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _controller,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              validator: validateEmail,
+              onFieldSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                labelText: 'E-mail',
+                helperText: domains.isEmpty ? null : 'Só e-mails $domains',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Enviar')),
+      ],
     );
   }
 }

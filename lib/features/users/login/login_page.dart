@@ -20,78 +20,64 @@ class LoginPage extends StatelessWidget {
         context.read<AuthService>(),
         context.read<ProfileService>(),
       ),
-      child: Consumer<LoginViewModel>(
-        builder: (context, vm, child) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (vm.error != null) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(vm.error!)));
-            }
-          });
-          return child!;
+      child: GestureDetector(
+        onTap: () {
+          FocusScope.of(context).unfocus();
         },
-        child: GestureDetector(
-          onTap: () {
-            FocusScope.of(context).unfocus();
-          },
-          child: Scaffold(
-            resizeToAvoidBottomInset: true,
-            body: SafeArea(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: Consumer<LoginViewModel>(
-                      builder: (context, _, _) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Logo + título
-                            Column(
-                              children: [
-                                const SizedBox(height: 24),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: Image.asset(
-                                    'assets/app/icon.png',
-                                    width: 88,
-                                    height: 88,
-                                    semanticLabel: 'InterUFMT',
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 24),
-
-                            // Card do formulário
-                            Card(
-                              elevation: 1,
-                              clipBehavior: Clip.antiAlias,
-                              child: Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Column(
-                                  children: [
-                                    const LoginForm(),
-                                    const SizedBox(height: 20),
-                                    const RegisterButton(),
-                                    TextButton(
-                                      onPressed: () {
-                                        context.goNamed(
-                                          AdminLoginPage.routename,
-                                        );
-                                      },
-                                      child: const Text('Sou administrador'),
-                                    ),
-                                  ],
+        child: Scaffold(
+          resizeToAvoidBottomInset: true,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Builder(
+                    builder: (context) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Logo + título
+                          Column(
+                            children: [
+                              const SizedBox(height: 24),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Image.asset(
+                                  'assets/app/icon.png',
+                                  width: 88,
+                                  height: 88,
+                                  semanticLabel: 'InterUFMT',
                                 ),
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+
+                          // Card do formulário
+                          Card(
+                            elevation: 1,
+                            clipBehavior: Clip.antiAlias,
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                children: [
+                                  const LoginForm(),
+                                  const SizedBox(height: 20),
+                                  const RegisterButton(),
+                                  TextButton(
+                                    onPressed: () {
+                                      context.goNamed(AdminLoginPage.routename);
+                                    },
+                                    child: const Text('Sou administrador'),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ],
-                        );
-                      },
-                    ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
