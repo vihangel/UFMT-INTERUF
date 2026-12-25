@@ -81,7 +81,7 @@ class BracketGame {
   }
 
   // Helper methods
-  bool get hasTeams => teamAId != null && teamBId != null;
+  bool get hasTeams => teamAId != null || teamBId != null;
 
   String get statusDisplayText {
     switch (status.toLowerCase()) {
