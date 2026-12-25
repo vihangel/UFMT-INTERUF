@@ -1,5 +1,6 @@
 // lib/features/admin/modalities_crud_page.dart
 
+import 'package:interufmt/core/utils/safe_set_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:interufmt/core/data/repositories/modalities_repository.dart';
@@ -14,7 +15,8 @@ class ModalitiesCrudPage extends StatefulWidget {
   State<ModalitiesCrudPage> createState() => _ModalitiesCrudPageState();
 }
 
-class _ModalitiesCrudPageState extends State<ModalitiesCrudPage> {
+class _ModalitiesCrudPageState extends State<ModalitiesCrudPage>
+    with SafeSetState {
   late ModalitiesRepository _repository;
   List<Map<String, dynamic>> _modalities = [];
   List<Map<String, dynamic>> _filteredModalities = [];
@@ -426,7 +428,8 @@ class _ModalityFormDialog extends StatefulWidget {
   State<_ModalityFormDialog> createState() => _ModalityFormDialogState();
 }
 
-class _ModalityFormDialogState extends State<_ModalityFormDialog> {
+class _ModalityFormDialogState extends State<_ModalityFormDialog>
+    with SafeSetState {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _iconController;

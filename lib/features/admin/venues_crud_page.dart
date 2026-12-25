@@ -1,5 +1,6 @@
 // lib/features/admin/venues_crud_page.dart
 
+import 'package:interufmt/core/utils/safe_set_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:interufmt/core/data/models/venues_model.dart';
@@ -16,7 +17,7 @@ class VenuesCrudPage extends StatefulWidget {
   State<VenuesCrudPage> createState() => _VenuesCrudPageState();
 }
 
-class _VenuesCrudPageState extends State<VenuesCrudPage> {
+class _VenuesCrudPageState extends State<VenuesCrudPage> with SafeSetState {
   late VenuesRepository _repository;
   List<Venue> _venues = [];
   List<Venue> _filteredVenues = [];
@@ -469,7 +470,7 @@ class _VenueFormDialog extends StatefulWidget {
   State<_VenueFormDialog> createState() => _VenueFormDialogState();
 }
 
-class _VenueFormDialogState extends State<_VenueFormDialog> {
+class _VenueFormDialogState extends State<_VenueFormDialog> with SafeSetState {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _addressController;

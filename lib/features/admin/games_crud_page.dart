@@ -1,5 +1,6 @@
 // lib/features/admin/games_crud_page.dart
 
+import 'package:interufmt/core/utils/safe_set_state.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:interufmt/core/data/repositories/athletes_repository.dart';
@@ -18,7 +19,7 @@ class GamesCrudPage extends StatefulWidget {
   State<GamesCrudPage> createState() => _GamesCrudPageState();
 }
 
-class _GamesCrudPageState extends State<GamesCrudPage> {
+class _GamesCrudPageState extends State<GamesCrudPage> with SafeSetState {
   late GamesRepository _repository;
   late ModalitiesRepository _modalitiesRepository;
   late AthleticsRepository _athleticsRepository;
@@ -749,7 +750,7 @@ class _GameFormDialog extends StatefulWidget {
   State<_GameFormDialog> createState() => _GameFormDialogState();
 }
 
-class _GameFormDialogState extends State<_GameFormDialog> {
+class _GameFormDialogState extends State<_GameFormDialog> with SafeSetState {
   final _formKey = GlobalKey<FormState>();
   String? _selectedModalityId;
   String? _selectedVenueId;
@@ -761,6 +762,13 @@ class _GameFormDialogState extends State<_GameFormDialog> {
   bool _isUniqueGame = false;
   List<String> _selectedAthleticsForRanking = [];
   String? _selectedWinnerAthleticId;
+
+  /// O vencedor só vale enquanto for um dos dois times escolhidos.
+  String? get _winner =>
+      _selectedWinnerAthleticId == _selectedAthleticA ||
+          _selectedWinnerAthleticId == _selectedAthleticB
+      ? _selectedWinnerAthleticId
+      : null;
   bool _isLoading = false;
 
   // Score controllers
@@ -928,6 +936,9 @@ class _GameFormDialogState extends State<_GameFormDialog> {
               ? {'id_atletics': _selectedAthleticsForRanking}
               : null,
           status: _selectedStatus,
+          scoreA: scoreA ?? 0,
+          scoreB: scoreB ?? 0,
+          winnerAthleticId: _isUniqueGame ? null : _winner,
         );
       } else {
         // Update - Use flags to clear fields when switching game types
@@ -945,7 +956,8 @@ class _GameFormDialogState extends State<_GameFormDialog> {
           scoreA: scoreA,
           scoreB: scoreB,
           // Winner athletic (only for non-unique games)
-          winnerAthleticId: !_isUniqueGame ? _selectedWinnerAthleticId : null,
+          winnerAthleticId: _isUniqueGame ? null : _winner,
+          clearWinner: _isUniqueGame || _winner == null,
           // For unique games, set standings. For bracket games, clear them
           athleticsStandings: _isUniqueGame
               ? {'id_atletics': _selectedAthleticsForRanking}
@@ -1295,7 +1307,7 @@ class _GameFormDialogState extends State<_GameFormDialog> {
 
                         // Winner Athletic Dropdown (only shows Team A and Team B)
                         DropdownButtonFormField<String>(
-                          initialValue: _selectedWinnerAthleticId,
+                          initialValue: _winner,
                           decoration: const InputDecoration(
                             labelText: 'Vencedor',
                             border: OutlineInputBorder(),
@@ -1430,7 +1442,12 @@ class _GameFormDialogState extends State<_GameFormDialog> {
                               )
                               .toList(),
                           onChanged: (value) {
-                            setState(() => _selectedAthleticA = value);
+                            setState(() {
+                              _selectedAthleticA = value;
+                              if (_selectedAthleticB == value) {
+                                _selectedAthleticB = null;
+                              }
+                            });
                           },
                           validator: (value) =>
                               value == null ? 'Selecione o Time A' : null,
@@ -1440,7 +1457,9 @@ class _GameFormDialogState extends State<_GameFormDialog> {
 
                         // Athletic B
                         DropdownButtonFormField<String>(
-                          initialValue: _selectedAthleticB,
+                          initialValue: _selectedAthleticB == _selectedAthleticA
+                              ? null
+                              : _selectedAthleticB,
                           decoration: const InputDecoration(
                             labelText: 'Time B *',
                             border: OutlineInputBorder(),
@@ -1453,7 +1472,11 @@ class _GameFormDialogState extends State<_GameFormDialog> {
                           ),
                           isExpanded: true,
                           items: widget.athletics
-                              .where((a) => a['series'] == _selectedSeries)
+                              .where(
+                                (a) =>
+                                    a['series'] == _selectedSeries &&
+                                    a['id'] != _selectedAthleticA,
+                              )
                               .map(
                                 (athletic) => DropdownMenuItem<String>(
                                   value: athletic['id'] as String,
@@ -1527,7 +1550,7 @@ class GameManagementPage extends StatefulWidget {
 }
 
 class _GameManagementPageState extends State<GameManagementPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, SafeSetState {
   late TabController _tabController;
 
   @override
@@ -1582,7 +1605,7 @@ class _AthletesTab extends StatefulWidget {
   State<_AthletesTab> createState() => _AthletesTabState();
 }
 
-class _AthletesTabState extends State<_AthletesTab> {
+class _AthletesTabState extends State<_AthletesTab> with SafeSetState {
   late GamesRepository _gamesRepository;
   late AthletesRepository _athletesRepository;
 
@@ -1728,8 +1751,9 @@ class _AthletesTabState extends State<_AthletesTab> {
                   athleteId: selectedAthleteId!,
                   shirtNumber: shirtNumber,
                 );
-                Navigator.pop(context, true);
+                if (context.mounted) Navigator.pop(context, true);
               } catch (e) {
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('Erro ao adicionar atleta: $e'),
@@ -1894,7 +1918,7 @@ class _StatisticsTab extends StatefulWidget {
   State<_StatisticsTab> createState() => _StatisticsTabState();
 }
 
-class _StatisticsTabState extends State<_StatisticsTab> {
+class _StatisticsTabState extends State<_StatisticsTab> with SafeSetState {
   late GamesRepository _repository;
 
   List<Map<String, dynamic>> _gameStats = [];

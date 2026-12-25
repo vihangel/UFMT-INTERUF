@@ -132,6 +132,9 @@ class GamesRepository {
     String? bAthleticId,
     Map<String, dynamic>? athleticsStandings,
     String status = 'scheduled',
+    int scoreA = 0,
+    int scoreB = 0,
+    String? winnerAthleticId,
   }) async {
     try {
       final response = await _client
@@ -145,8 +148,9 @@ class GamesRepository {
             'b_athletic_id': bAthleticId,
             'athletics_standings': athleticsStandings,
             'status': status,
-            'score_a': 0,
-            'score_b': 0,
+            'score_a': scoreA,
+            'score_b': scoreB,
+            'winner_athletic_id': ?winnerAthleticId,
           })
           .select('id')
           .single();
@@ -174,6 +178,7 @@ class GamesRepository {
     String? status,
     bool clearAthleticIds = false,
     bool clearAthleticsStandings = false,
+    bool clearWinner = false,
   }) async {
     try {
       final updateData = <String, dynamic>{
@@ -205,7 +210,9 @@ class GamesRepository {
       }
 
       if (partials != null) updateData['partials'] = partials;
-      if (winnerAthleticId != null) {
+      if (clearWinner) {
+        updateData['winner_athletic_id'] = null;
+      } else if (winnerAthleticId != null) {
         updateData['winner_athletic_id'] = winnerAthleticId;
       }
       if (status != null) updateData['status'] = status;

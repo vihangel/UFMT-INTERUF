@@ -1,5 +1,6 @@
 // lib/features/admin/news_crud_page.dart
 
+import 'package:interufmt/core/utils/safe_set_state.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:interufmt/core/data/models/news_model.dart';
@@ -16,7 +17,7 @@ class NewsCrudPage extends StatefulWidget {
   State<NewsCrudPage> createState() => _NewsCrudPageState();
 }
 
-class _NewsCrudPageState extends State<NewsCrudPage> {
+class _NewsCrudPageState extends State<NewsCrudPage> with SafeSetState {
   List<News> _news = [];
   List<News> _filteredNews = [];
   bool _isLoading = true;
@@ -484,7 +485,7 @@ class _NewsFormDialog extends StatefulWidget {
   State<_NewsFormDialog> createState() => _NewsFormDialogState();
 }
 
-class _NewsFormDialogState extends State<_NewsFormDialog> {
+class _NewsFormDialogState extends State<_NewsFormDialog> with SafeSetState {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _titleController;
   late TextEditingController _summaryController;
